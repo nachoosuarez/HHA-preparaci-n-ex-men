@@ -1,146 +1,11 @@
 % =========================================================================
-%  FGV_trapezoidal.m   -   CANAL TRAPEZOIDAL CON COMPUERTA DE FONDO IDEAL
-%  (sirve tambien para RECTANGULAR poniendo m = 0)
-% =========================================================================
-%
-%  CUANDO USAR
-%    Canal prismatico con caudal Q CONOCIDO y una compuerta de fondo ideal
-%    de abertura a (compuerta en x = 0, x crece hacia aguas abajo).
-%    Aguas abajo de la compuerta hay UNO de estos controles (CONTROL):
-%      'yn'    canal largo / infinito: aguas abajo se recupera el uniforme
-%      'caida' el canal termina en CAIDA LIBRE a L metros (y = yc ahi)
-%      'lago'  el canal termina en un LAGO de tirante h_lago a L metros
-%
-%  QUE TE DA (lo que suelen pedir)
-%    - yc, yn y tipo de canal (M / S)
-%    - tirante aguas arriba y1 y nombre de la curva (M1, ...)
-%    - descarga LIBRE o AHOGADA (chequeo con el conjugado de a)
-%    - posicion del RESALTO y tirantes antes / despues
-%    - FUERZA sobre la compuerta y POTENCIA disipada (resalto o compuerta)
-%    - abertura MAXIMA para descarga libre
-%    - abertura MINIMA por tension rasante admisible (si das TAU_MAX)
-%    - grafico del perfil, con yn, yc, compuerta y resalto
-%
-%  NO USAR
-%    - Q es incognita (canal entre dos lagos)        -> FGV_dos_lagos.m
-%    - seccion circular (colector, alcantarilla)      -> FGV_circular.m
-%    - escalon / relleno / estrechamiento sin compuerta: usar a mano las
-%      funciones Esp, alterno, Mom y conjugado de este archivo (ver el
-%      bloque CALCULOS SUELTOS al final).
-%
-%  COMO CORRER
-%    Octave: abrir este archivo y F5 (o escribir  FGV_trapezoidal  en la
-%    consola parado en esta carpeta). Editar SOLO el bloque EDITAR ACA.
-%
-%  Convenciones: compuerta ideal (sin contraccion: la vena contraida tiene
-%  tirante a). Energia E = y + Q^2/(2 g A^2). Momento M = yG*A + Q^2/(g A).
-%  Sf por Manning. Fuerza F = gamma*(M1 - M2).
+%  motor_compuerta.m  -  MOTOR (no se corre solo: lo llama FGV.m con source)
+%  Canal trapezoidal / rectangular con Q dato y COMPUERTA de fondo
+%  Codigo copiado TAL CUAL de FGV_trapezoidal.m (lineas 145-357) + bloque rectangular de FGV_rectangular.m (verificado contra los resueltos).
+%  Las variables de entrada las arma FGV.m a partir del bloque EDITAR ACA.
 % =========================================================================
 1;
-clear; clc; close all;
-
-%% ============================ EDITAR ACA ================================
-Q   = 22;        % caudal (m3/s)
-b   = 2.4;       % ancho de fondo (m)
-m   = 2;         % talud: m horizontal por 1 vertical  (m = 0 -> rectangular)
-S0  = 0.0005;    % pendiente de fondo (m/m)
-n   = 0.016;     % coeficiente de Manning
-g   = 9.81;      % gravedad (ojo: algunas soluciones oficiales usan 9.8)
-a   = 0.85;      % abertura de la compuerta (m).  a = [] -> usa a_min por rasante
-
-CONTROL = 'caida';   % 'yn' | 'caida' | 'lago'
-L       = 500;       % distancia compuerta -> control de aguas abajo (m) (no se usa con 'yn')
-h_lago  = 0;         % tirante del lago sobre el fondo del canal en x = L (solo 'lago')
-
-TAU_MAX  = [];       % tension rasante admisible (Pa) -> abertura minima.  [] = no calcular
-L_ARRIBA = 20000;    % hasta donde mirar aguas arriba de la compuerta (m)
-TOL_YN   = 0.01;     % se considera "llego a yn" cuando |y - yn| / yn < 1 %
-GUARDAR_PNG = '';    % ej. 'perfil_trap.png' para guardar el grafico; '' = no guardar
-%% ========================================================================
-
-
-% ------------------------------ funciones --------------------------------
-function [A,B,P,R,yG] = geo(y,b,m)
-  % geometria de la seccion trapezoidal para tirante y
-  A  = (b + m.*y).*y;
-  B  = b + 2*m.*y;
-  P  = b + 2.*y.*sqrt(1 + m^2);
-  R  = A./P;
-  yG = (y/3).*(B + 2*b)./(B + b);      % profundidad del baricentro
-end
-function E = Esp(y,Q,b,m,g)
-  A = geo(y,b,m);  E = y + Q^2./(2*g*A.^2);
-end
-function M = Mom(y,Q,b,m,g)
-  [A,B,P,R,yG] = geo(y,b,m);  M = yG.*A + Q^2./(g*A);
-end
-function F2 = froude2(y,Q,b,m,g)
-  [A,B] = geo(y,b,m);  F2 = Q^2*B./(g*A.^3);
-end
-function Sf = Sfric(y,Q,b,m,n)
-  [A,B,P,R] = geo(y,b,m);  Sf = Q^2*n^2./(A.^2.*R.^(4/3));
-end
-function yc = tirante_critico(Q,b,m,g)
-  yc = fzero(@(y) froude2(y,Q,b,m,g) - 1, [1e-6, 100]);
-end
-function yn = tirante_normal(Q,b,m,n,S0)
-  if S0 <= 0, yn = Inf; return; end     % horizontal o adversa: no hay uniforme
-  f  = @(y) Sfric(y,Q,b,m,n) - S0;
-  yn = fzero(f, [1e-6, 200]);
-end
-function y = alterno(E,Q,b,m,g,yc,rama)
-  % tirante con energia E en la rama 'sub' (y > yc) o 'sup' (y < yc)
-  if E < Esp(yc,Q,b,m,g)*(1 - 1e-12)
-    error('E = %.4f es menor que Emin = %.4f: no hay tirante con esa energia', E, Esp(yc,Q,b,m,g));
-  end
-  f = @(y) Esp(y,Q,b,m,g) - E;
-  if strcmp(rama,'sub'), y = fzero(f, [yc, max(E,yc*1.0001)]);
-  else                   y = fzero(f, [1e-6, yc]); end
-end
-function y2 = conjugado(y1,Q,b,m,g,yc)
-  % conjugado del resalto (mismo momento, del otro lado de yc)
-  M0 = Mom(y1,Q,b,m,g);  f = @(y) Mom(y,Q,b,m,g) - M0;
-  if f(yc) >= 0, y2 = yc; return; end     % y1 practicamente critico
-  if y1 < yc, y2 = fzero(f, [yc, 200]);
-  else        y2 = fzero(f, [1e-6, yc]); end
-end
-function t = tau(y,Q,b,m,n,g)
-  % tension rasante media de fondo (Pa)
-  [A,B,P,R] = geo(y,b,m);  t = 1000*g*R.*Sfric(y,Q,b,m,n);
-end
-function t = nombre_curva(y,yn,yc)
-  if isinf(yn)            % S0 <= 0
-    if y > yc, t = 'H2/A2'; else t = 'H3/A3'; end
-  elseif yn > yc
-    if y > yn, t = 'M1'; elseif y > yc, t = 'M2'; else t = 'M3'; end
-  else
-    if y > yc, t = 'S1'; elseif y > yn, t = 'S2'; else t = 'S3'; end
-  end
-end
-function s = ifelse_str(c,s1,s2)
-  if c, s = s1; else s = s2; end
-end
-function [v,term,dirn] = eventos(y,yc,yobj)
-  if isnan(yobj), v = y - yc;            term = 1;     dirn = 0;
-  else            v = [y - yc; y - yobj]; term = [1;1]; dirn = [0;0]; end
-end
-function [x,y,ie] = perfil(y0,x0,x1,Q,b,m,n,S0,g,yc,yobj)
-  % integra la ecuacion de FGV  dy/dx = (S0 - Sf)/(1 - Fr^2)  de x0 a x1.
-  % Corta si toca yc (o yobj). ie = 1 corto en yc, 2 en yobj, [] llego a x1
-  if nargin < 11, yobj = NaN; end
-  f   = @(x,y) (S0 - Sfric(y,Q,b,m,n)) ./ (1 - froude2(y,Q,b,m,g));
-  ev  = @(x,y) eventos(y,yc,yobj);
-  opt = odeset('RelTol',1e-8,'AbsTol',1e-10,'Events',ev,'MaxStep',abs(x1-x0)/200);
-  w = warning('off','all');                        % ode45 avisa cada vez que corta por evento
-  [x,y] = ode45(f,[x0 x1],y0,opt);                 % 1a pasada: hasta donde llega
-  xf  = x(end);
-  opt = odeset(opt,'MaxStep',max(abs(xf-x0),1e-6)/2000);
-  [x,y,xe,ye,ie] = ode45(f,[x0 xf+sign(x1-x0)*1e-9],y0,opt);   % 2a pasada: fina
-  warning(w);
-  if abs(x(end)-x1) < 1e-6, ie = []; end
-end
-% -------------------------------------------------------------------------
-
+source(fullfile(MOTORES, 'fun_trapecio.m'));
 
 %% ============================== CALCULO =================================
 gam = 1000*g;                                   % peso especifico (N/m3)
@@ -294,6 +159,23 @@ if ~isnan(x_res_arriba)
   printf(' Aguas arriba (canal S): resalto a %.1f m antes de la compuerta (yn=%.4f -> %.4f)\n', ...
          x_res_arriba, yn, conjugado(yn,Q,b,m,g,yc));
 end
+if m == 0                      % rectangular: controles con formulas cerradas
+  printf('---------------------------------------------------------------\n');
+  printf(' CONTROL CON FORMULAS CERRADAS (rectangular)\n');
+  q = Q/b;
+  printf('   q = Q/b = %.4f m2/s    yc = (q^2/g)^(1/3) = %.4f m\n', q, (q^2/g)^(1/3));
+  if libre && hay_resalto
+    Fr1 = q/(yr1*sqrt(g*yr1));
+    printf('   Belanger: Fr1 = %.3f   y2 = y1/2*(sqrt(1+8 Fr1^2) - 1) = %.4f m\n', ...
+           Fr1, yr1/2*(sqrt(1 + 8*Fr1^2) - 1));
+    printf('   Perdida en el resalto dE = (y2-y1)^3/(4 y1 y2) = %.4f m\n', (yr2-yr1)^3/(4*yr1*yr2));
+  end
+  if libre
+    Fra = q/(a*sqrt(g*a));
+    printf('   a* = a/2*(sqrt(1+8 Fr^2) - 1) = %.4f m   (Fr en la vena = %.3f)\n', ...
+           a/2*(sqrt(1 + 8*Fra^2) - 1), Fra);
+  end
+end
 printf('===============================================================\n\n');
 
 
@@ -308,7 +190,7 @@ xini = min(xup(end), -0.1*xfin);                    % hasta donde llego la curva
 if libre && hay_resalto, xdet = min(xfin, max(3*xr, 20)); else xdet = min(xfin, 100); end
 ytop  = 1.15*max([y1, yc, yn(~isinf(yn))]);
 azul  = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];
-figure('name','Perfil FGV - canal trapezoidal');
+figure('name', ifelse_str(m == 0, 'Perfil FGV - canal rectangular', 'Perfil FGV - canal trapezoidal'));
 for panel = 1:2
   subplot(2,1,panel); hold on; grid on; box on;
   if panel == 1, x1p = xini; x2p = xfin; else x1p = -0.25*xdet; x2p = xdet; end

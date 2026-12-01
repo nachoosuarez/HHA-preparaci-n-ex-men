@@ -1,59 +1,10 @@
 % =========================================================================
-%  FGV_dos_lagos.m   -   CANAL ENTRE DOS LAGOS: EL CAUDAL Q ES INCOGNITA
-%  (trapezoidal; para RECTANGULAR poner m = 0)
-% =========================================================================
-%
-%  CUANDO USAR
-%    Canal prismatico de largo L que sale de un LAGO A (x = 0) y descarga
-%    en un LAGO B (x = L). Te dan los niveles de los lagos y piden Q.
-%      - entrada (lago A -> canal): contraccion SIN perdidas: E(y0) = hLA
-%      - salida  (canal -> lago B): expansion brusca: y(L) = hLB directo
-%        (sin sumar V^2/2g). Si hLB < yc, la salida es critica: y(L) = yc
-%
-%  QUE TE DA (lo que suelen pedir)
-%    - Q, yc, yn y tipo de canal (M / S)
-%    - Q MAXIMO (entrada critica, E(yc) = hLA)
-%    - tirantes en la entrada y la salida, nombre de la curva
-%    - canal M: el Q con salida critica y el RANGO de hLB para el que Q no
-%      depende de hLB (hLB <= yc);  Q del canal "muy largo" (E(yn) = hLA)
-%    - canal S: rango de hLB con RESALTO dentro del canal (hL2min..hL2max)
-%      y posicion del resalto; si hLB > hL2max, la entrada se AHOGA y Q baja
-%    - tramos con EROSION (tau > TAU_MAX), si das TAU_MAX
-%    - grafico: cotas (fondo, superficie, energia, lagos) y tirantes
-%
-%  NO USAR
-%    - Q es dato y hay compuerta                    -> FGV_trapezoidal.m
-%    - seccion circular                              -> FGV_circular.m
-%    - dos tramos de distinta pendiente / escalon: este script no los
-%      encadena (usar las funciones a mano, ver CALCULOS SUELTOS)
-%
-%  COMO CORRER
-%    Octave: abrir este archivo y F5 (o escribir  FGV_dos_lagos  en la
-%    consola parado en esta carpeta). Editar SOLO el bloque EDITAR ACA.
-%
-%  Niveles hLA y hLB: medidos sobre el fondo del canal en x = 0 y x = L.
-%  Si te dan cotas absolutas: hLA = cota_lagoA - cota_fondo(0),
-%  hLB = cota_lagoB - cota_fondo(L), con cota_fondo(L) = cota_fondo(0) - S0*L.
+%  motor_dos_lagos.m  -  MOTOR (no se corre solo: lo llama FGV.m con source)
+%  Canal entre DOS LAGOS (Q incognita)
+%  Codigo copiado TAL CUAL de FGV_dos_lagos.m (lineas 57-348) (verificado contra los resueltos).
+%  Las variables de entrada las arma FGV.m a partir del bloque EDITAR ACA.
 % =========================================================================
 1;
-clear; clc; close all;
-
-%% ============================ EDITAR ACA ================================
-L   = 370;       % largo del canal (m)
-b   = 1.5;       % ancho de fondo (m)
-m   = 2;         % talud: m horizontal por 1 vertical  (m = 0 -> rectangular)
-S0  = 0.0003;    % pendiente de fondo (m/m)
-n   = 0.011;     % coeficiente de Manning
-g   = 9.8;       % gravedad (ojo: algunas soluciones oficiales usan 9.81)
-
-hLA = 1.24;      % nivel del lago A sobre el fondo del canal en x = 0 (m)
-hLB = 1.30;      % nivel del lago B sobre el fondo del canal en x = L (m)
-                 %   hLB = [] o negativo -> descarga libre (salida critica)
-
-TAU_MAX = [];    % tension rasante admisible (Pa) -> tramos que erosionan. [] = no calcular
-TOL_YN  = 0.01;  % se considera "en yn" cuando |y - yn| / yn < 1 %
-GUARDAR_PNG = '';% ej. 'perfil_lagos.png' para guardar el grafico; '' = no guardar
-%% ========================================================================
 
 
 % ------------------------------ funciones --------------------------------

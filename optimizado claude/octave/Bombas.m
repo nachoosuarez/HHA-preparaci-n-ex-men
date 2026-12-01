@@ -7,20 +7,24 @@
 %    Bomba(s) que llevan agua de un punto 1 (succion) a un punto 2
 %    (impulsion) por una tuberia de succion (Ls, Ds) y una de impulsion
 %    (Li, Di), con perdidas Darcy-Colebrook + localizadas k.
-%    CONFIG:
-%      'sola'      una bomba.
-%      'serie'     N bombas una detras de otra: se SUMAN LAS H a igual Q.
-%                  Va cuando UNA bomba no llega al desnivel (H a Q=0 < desnivel).
-%      'paralelo'  N bombas lado a lado, succion e impulsion COMUNES:
-%                  se SUMAN LOS Q a igual H. Va cuando falta CAUDAL.
-%                  (en paralelo la H maxima NO crece: no sirve para mas altura)
 %    Bombas iguales: cargar solo B{1}.  Distintas: cargar B{1}, B{2}, ...
-%    Punto 1 (ORIGEN):
-%      'tanque'     superficie libre de un deposito o rio (v1 = 0)
-%      'manometro'  manometro EN la caneria de succion (v1 = vs, p1 = lectura)
-%    Punto 2 (DESCARGA):
-%      'tanque'     llega a un deposito: + K_SAL*vi^2/2g (perdida de salida)
-%      'chorro'     sale a la atmosfera por una tobera D_TOBERA: + vt^2/2g
+%
+%  COMO DETECTA EL CASO (cargas lo que da la letra, lo que falta va en [])
+%    NB = 1 ...................... una bomba sola
+%    NB > 1 y CONFIG = [] ........ elige SOLO entre serie y paralelo:
+%        ninguna bomba llega al desnivel (H a Q=0 <= Hest) -> SERIE
+%          (se SUMAN LAS H a igual Q; en paralelo la H maxima no sube)
+%        alguna llega ............ -> PARALELO (se SUMAN LOS Q a igual H,
+%          succion e impulsion COMUNES). Antes de los resultados imprime
+%          el punto de funcionamiento de las dos, para comparar.
+%    NB > 1 y CONFIG = 'serie' / 'paralelo' ... se respeta lo que pongas
+%    p1 = [] ..................... punto 1 = superficie libre de un tanque o
+%                                  rio abierto (v1 = 0, p1 = 0)
+%    p1 cargado .................. punto 1 = MANOMETRO en la caneria de
+%                                  succion (v1 = vs, p1 = lectura)
+%    D_TOBERA = [] ............... llega a un TANQUE: + K_SAL*vi^2/2g
+%    D_TOBERA cargado ............ sale en CHORRO a la atmosfera por la tobera:
+%                                  + vt^2/2g  (sin tobera: D_TOBERA = Di)
 %
 %  QUE TE DA (lo que suelen pedir)
 %    - si la configuracion LEVANTA el desnivel (cuantas bombas, serie o paralelo)
@@ -46,7 +50,7 @@
 %    dS = (f_s Ls/Ds + ks) vs^2/2g          dI = (f_i Li/Di + ki + kv) vi^2/2g
 %    HA = z1 + p1/gam + v1^2/2g - dS        (carga a la entrada de la bomba)
 %    NPSHd = (patm - pv)/gam + HA - zB      ((patm - pv)/gam = 10.1 m a ~20 C)
-%    OJO 1: con ORIGEN 'tanque' es v1 = 0. Los scripts viejos (Bomba_sola.m,
+%    OJO 1: con tanque (p1 = []) es v1 = 0. Los scripts viejos (Bomba_sola.m,
 %      Bombas_*.m) sumaban SIEMPRE vs^2/2g en HA: eso vale solo si el punto 1
 %      es un manometro en la caneria (2022 dic). Con tanque inflaba NPSHd.
 %    OJO 2: K_SAL = 0 si el enunciado dice que ks, ki "incluyen todas las
@@ -60,8 +64,8 @@
 clear; clc; close all;
 
 %% ============================ EDITAR ACA ================================
-CONFIG = 'serie';       % 'sola' | 'serie' | 'paralelo'
-NB     = 2;             % cantidad de bombas (en 'sola' se ignora)
+NB     = 2;             % cantidad de bombas
+CONFIG = [];            % [] = lo decide el script | 'serie' | 'paralelo' (si la letra lo impone)
 
 % --- curva(s) de catalogo: Q en m3/s, H en m, eta en %, NPSHr en m ---
 B = {};
@@ -73,9 +77,8 @@ B{1}.NPSHr = [4.0 4.5 5.3 6.5 8.0 10.0 13.0];
 %   ^ SOLO si la bomba 2 es distinta (si no se carga, se copia la B{1})
 
 % --- punto 1 y succion ---
-ORIGEN = 'tanque';      % 'tanque' (v1 = 0) | 'manometro' (en la caneria, v1 = vs)
 z1    = -1;             % cota de la superficie libre o del manometro (m)
-p1    = 0;              % presion RELATIVA en el punto 1 (kPa); tanque abierto = 0
+p1    = [];             % [] = tanque/rio abierto | lectura del MANOMETRO de succion (kPa rel.)
 Ls    = 2;              % largo de succion (m)
 Ds    = 0.100;          % diametro de succion (m)
 ks    = 1;              % suma de k localizadas en la succion
@@ -85,16 +88,15 @@ eps_s = 0.05e-3;        % rugosidad absoluta succion (m)
 zB    = 0;              % cota del eje de la(s) bomba(s) (m) -> NPSH
 
 % --- punto 2 e impulsion ---
-DESCARGA = 'tanque';    % 'tanque' | 'chorro'
-z2    = 50;             % cota de la superficie libre / de la tobera (m)
+z2    = 50;            % cota de la superficie libre / de la tobera (m)
 p2    = 0;              % presion RELATIVA en el punto 2 (kPa)
 Li    = 60;             % largo de impulsion (m)
 Di    = 0.075;          % diametro de impulsion (m)
 ki    = 3;              % suma de k localizadas en la impulsion
 kv    = 0;              % valvula (se suma a ki)
 eps_i = 0.05e-3;        % rugosidad absoluta impulsion (m)
-K_SAL = 1;              % 'tanque': perdida de salida (0 si ki ya "incluye todas")
-D_TOBERA = [];          % 'chorro': diametro de la tobera (m); [] = sale con Di
+K_SAL = 1;              % llega a tanque: perdida de salida (0 si ki ya "incluye todas")
+D_TOBERA = [];          % [] = llega a un tanque | diametro de la tobera (m) -> chorro
 
 % --- preguntas extra (dejar [] si no las piden) ---
 Q_OBJETIVO = [];        % m3/s: caudal que se quiere lograr ...
@@ -268,12 +270,38 @@ function s = ifelse_str(c, a, b)
   if c, s = a; else, s = b; end
 end
 
-% ---- armado de datos ----
-if strcmp(CONFIG, 'sola'), NB = 1; B = B(1); end
-B_cargadas = numel(B);
-for k = numel(B)+1:NB, B{k} = B{1}; end          % bombas iguales -> copia de B{1}
-if numel(B) > NB, B = B(1:NB); end
-iguales = (B_cargadas == 1);
+function B = armar_B(B, NB)
+  % bombas iguales -> copia de B{1}; sobrantes afuera
+  for k = numel(B)+1:NB, B{k} = B{1}; end
+  if numel(B) > NB, B = B(1:NB); end
+end
+
+function txt = txt_pf(P, B, CONFIG)
+  % resumen de una linea del punto de funcionamiento (para comparar)
+  try
+    R = resolver(P, B, CONFIG);
+    if ~R.ok, txt = R.aviso; return; end
+    txt = sprintf('Q = %.3f L/s   H = %.2f m   P = %.2f kW', R.Q*1000, R.H, sum(R.Pk)/1000);
+  catch
+    txt = 'no se pudo resolver';
+  end
+end
+
+
+%% ============================ DETECTOR ==================================
+if isempty(p1)
+  ORIGEN = 'tanque';     p1 = 0;
+  c1 = 'succion desde TANQUE abierto (v1 = 0)';          q1 = 'p1 = []';
+else
+  ORIGEN = 'manometro';
+  c1 = sprintf('MANOMETRO en la succion (p1 = %g kPa, v1 = vs)', p1);  q1 = 'p1 cargado';
+end
+if isempty(D_TOBERA)
+  DESCARGA = 'tanque';   c2 = 'descarga a TANQUE';       q2 = 'D_TOBERA = []';
+else
+  DESCARGA = 'chorro';
+  c2 = sprintf('CHORRO por tobera D = %.3f m', D_TOBERA);  q2 = 'D_TOBERA cargado';
+end
 
 P = struct('g',g, 'rho',rho, 'nu',nu, 'HATM_PV',HATM_PV, ...
            'ORIGEN',ORIGEN, 'z1',z1, 'p1',p1, 'Ls',Ls, 'Ds',Ds, 'ks',ks, 'eps_s',eps_s, ...
@@ -281,6 +309,39 @@ P = struct('g',g, 'rho',rho, 'nu',nu, 'HATM_PV',HATM_PV, ...
            'ki',ki, 'kv',kv, 'eps_i',eps_i, 'K_SAL',K_SAL, 'D_TOBERA',D_TOBERA, ...
            'D_MAN',D_MAN);
 P.MANOMETROS = MANOMETROS;                       % (aparte: struct() con [] da struct vacio)
+
+comparar = false;
+if NB <= 1 && isempty(CONFIG)
+  CONFIG = 'sola';   q0 = 'NB = 1';
+elseif ~isempty(CONFIG)
+  q0 = sprintf('CONFIG = ''%s'' cargado', CONFIG);
+else
+  Bn    = armar_B(B, NB);
+  Hest0 = instalacion(0, P).Hest;
+  H0max = max(cellfun(@(b) max(b.H), Bn));
+  if H0max <= Hest0
+    CONFIG = 'serie';
+    q0 = sprintf('ninguna bomba llega sola: H(Q=0) = %.2f <= Hest = %.2f m', H0max, Hest0);
+  else
+    CONFIG = 'paralelo';
+    q0 = sprintf('una bomba ya levanta: H(Q=0) = %.2f > Hest = %.2f m -> falta caudal', H0max, Hest0);
+  end
+  comparar = true;
+end
+txc = struct('sola','1 BOMBA', 'serie',sprintf('%d BOMBAS EN SERIE', NB), ...
+             'paralelo',sprintf('%d BOMBAS EN PARALELO', NB));
+printf('\nCASO DETECTADO: %s, %s, %s\n   (porque %s; %s; %s)\n', ...
+       txc.(CONFIG), c1, c2, q0, q1, q2);
+if comparar
+  printf('   comparacion  serie   : %s\n', txt_pf(P, Bn, 'serie'));
+  printf('                paralelo: %s\n', txt_pf(P, Bn, 'paralelo'));
+end
+
+% ---- armado de datos ----
+if strcmp(CONFIG, 'sola'), NB = 1; B = B(1); end
+B_cargadas = numel(B);
+B = armar_B(B, NB);
+iguales = (B_cargadas == 1);
 
 R = resolver(P, B, CONFIG);
 

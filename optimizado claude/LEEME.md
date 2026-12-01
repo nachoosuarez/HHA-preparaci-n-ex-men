@@ -6,21 +6,22 @@ source: armado a partir de 24 exámenes resueltos (2018 jul – 2026 feb, rama c
 
 # HHA — qué usar en el examen
 
-Esta carpeta tiene **una planilla** (eventos extremos) y **6 scripts de Octave**
-(FGV, alcantarilla, bombas). Cada script resuelve **un tipo de problema** y no
-depende de otros archivos: lo abrís, editás el bloque `EDITAR ACA` y corrés.
+Esta carpeta tiene **una planilla** (eventos extremos) y **tres supercódigos de
+Octave**, uno por tema: FGV, alcantarilla y bombas. No hay interruptores que
+elegir: en el bloque `EDITAR ACA` cargás los datos que da la letra, lo que no te
+dan va en `[]`, y el script **detecta solo qué caso es**. Antes de los resultados
+imprime `CASO DETECTADO: ...` con el porqué; mirá esa línea primero, si dice
+otra cosa que la letra es que cargaste mal un dato.
 
 ```
 optimizado claude/
 ├─ LEEME.md                  este archivo
 ├─ EventosExtremos_HHA.xlsx  hidrología: tc, Racional, NRCS, Tr, hietograma observado, Horton
 └─ octave/
-   ├─ FGV_trapezoidal.m      canal trapezoidal + compuerta, Q dato
-   ├─ FGV_rectangular.m      canal rectangular + compuerta, Q dato (fórmulas cerradas)
-   ├─ FGV_dos_lagos.m        canal entre dos lagos, Q INCÓGNITA
-   ├─ FGV_circular.m         colector circular a superficie libre
-   ├─ Alcantarilla.m         alcantarilla llena, tipo 1 / tipo 2
-   └─ Bombas.m               punto de funcionamiento, potencia, NPSH (sola/serie/paralelo)
+   ├─ FGV.m                  canales: compuerta, sin compuerta, dos lagos, circular
+   ├─ Alcantarilla.m         alcantarilla llena, tipo 1 / tipo 2, circular o rectangular
+   ├─ Bombas.m               punto de funcionamiento, potencia, NPSH; sola / serie / paralelo
+   └─ motores/               lo que llama FGV.m por dentro: NO se abre ni se edita
 ```
 
 ---
@@ -47,40 +48,59 @@ repite.
 | Qué caudal adoptás y por qué | 4 ADOPTAR | B10, D10 | frecuente |
 | Horton: encharcamiento y volúmenes | 7 HORTON | B38-B40 | 4/45 |
 
-### FGV → `FGV_*.m`
+### FGV → `FGV.m`
 
-| Situación | Script | Frecuencia del tema |
+| La letra te da | Qué cargás (el resto en `[]`) | Caso que detecta | Frecuencia |
+|---|---|---|---|
+| Canal con **compuerta**, Q dato | `Q`, `b`, `m`, `A_COMPUERTA` | compuerta (trapezoidal o rectangular según m) | trap. 16 · rect. 9 |
+| Abertura **mínima** por erosión | `A_COMPUERTA = 'min'`, `TAU_MAX` | compuerta con a_min | — |
+| Canal **sin compuerta**, Q dato | `Q`, `b`, `m` | curva de remanso desde el control | — |
+| Canal **entre dos lagos**, piden Q | `Q = []`, `H_LAGO_A`, `H_LAGO_B`, `L` | dos lagos | 11 |
+| **Colector circular** a superficie libre | `D` | circular | pocos |
+| Resalto / conjugados | — | sale solo en compuerta, canal S y circular | **20** |
+| Escalón / relleno / estrechamiento | — | a mano con `Esp`, `alterno`, `Mom`, `conjugado` (CALCULOS SUELTOS) | 7 |
+
+**El control de aguas abajo sale de `L` y `H_LAGO_B`:**
+
+| `L` | `H_LAGO_B` | Control |
 |---|---|---|
-| Canal **trapezoidal** con compuerta, Q dato | `FGV_trapezoidal.m` | trapezoidal 16 |
-| Canal **rectangular** con compuerta, Q dato | `FGV_rectangular.m` (o el trapezoidal con m = 0) | rectangular 9 |
-| Canal **entre dos lagos**, piden Q | `FGV_dos_lagos.m` | 11 |
-| **Colector circular** a superficie libre | `FGV_circular.m` | pocos |
-| Resalto / conjugados | lo dan el trapezoidal y el rectangular | **20** |
-| Caída libre al final del canal | `CONTROL = 'caida'` | 8 |
-| Salida a un lago | `CONTROL = 'lago'` | — |
-| Escalón / relleno / estrechamiento sin compuerta | funciones `Esp`, `alterno`, `Mom` y `conjugado` del bloque CALCULOS SUELTOS | 7 |
+| `[]` | `[]` | canal **muy largo**: aguas abajo se recupera yn |
+| cargado | `[]` | **caída libre** a L metros |
+| cargado | cargado | **lago** de tirante H_LAGO_B a L metros |
 
-**Cómo elegir:** si **Q es dato**, usás trapezoidal o rectangular. Si **Q es
-incógnita** y te dan dos niveles, usás dos lagos. Si la sección es circular y no
-va llena, usás circular. Si va llena y hay nivel aguas arriba, es alcantarilla.
+`m = 0` (o `[]`) es rectangular y además imprime las fórmulas cerradas
+(q = Q/b, Bélanger).
 
 ### Alcantarilla → `Alcantarilla.m` (8 ejercicios)
 
-- `MODO = 'Q'`: te dan el caudal y piden el tirante aguas arriba y1.
-- `MODO = 'y1'`: te dan el nivel (evento extremo) y piden qué Q pasa.
+| Cargás | Detecta |
+|---|---|
+| `Q`, con `Y1 = []` | te dan el caudal → calcula el tirante aguas arriba y1 |
+| `Y1`, con `Q = []` | te dan el nivel (evento extremo) → calcula qué Q pasa |
+| `D` | tubo circular |
+| `D = []`, `B_alc`, `H_alc` | celda rectangular |
+| `H4` | h4 dato (lago, o tirante que te dio antes un FGV) |
+| `H4 = []` | h4 = yn del canal aguas abajo |
 
 ### Bombas → `Bombas.m` (un ejercicio por examen)
 
-| Te piden | Qué tocar en EDITAR ACA | Frecuencia |
+| Te piden | Qué cargás en EDITAR ACA | Frecuencia |
 |---|---|---|
 | **NPSH disponible vs requerido** / ¿cavita? | nada extra: sale siempre | **23** |
 | **Potencia consumida** | nada extra | **23** |
 | **Punto de funcionamiento** | nada extra | 16 |
-| Dos bombas en **paralelo** | `CONFIG = 'paralelo'`, `NB = 2` | 9 |
+| Dos bombas, **serie o paralelo** | `NB = 2`, `CONFIG = []`: lo decide solo (ver abajo) | 9 + 3 |
 | Lecturas de **manómetro** → Q de cada bomba | `MANOMETROS = [pA pB]`, `D_MAN` | 7 |
 | Qué **kv** de válvula da un Q dado | `Q_OBJETIVO`, `INCOGNITA = 'kv'` | 5 |
 | Cota máxima de descarga / mínima de succión | `INCOGNITA = 'z2'` / `'z1'`, o `margen_cavitacion` | — |
-| Bombas en **serie** | `CONFIG = 'serie'` | 3 |
+| Succión con **manómetro** en la cañería | `p1` = lectura (con `p1 = []` es tanque abierto) | — |
+| Descarga en **chorro** por tobera | `D_TOBERA` (con `[]` llega a tanque) | — |
+
+**Serie o paralelo, cómo decide:** compara la H a caudal cero de la bomba con
+el desnivel estático Hest. Si **ninguna llega** (H0 ≤ Hest) es **serie**; si
+alguna ya levanta, lo que falta es caudal y es **paralelo**. Igual imprime el
+punto de funcionamiento de las dos configuraciones para que compares. Si la
+letra impone una, poné `CONFIG = 'serie'` o `'paralelo'` y se respeta.
 
 ---
 
@@ -88,11 +108,12 @@ va llena, usás circular. Si va llena y hay nivel aguas arriba, es alcantarilla.
 
 1. Abrí el `.m` en Octave (o en VS Code con la extensión de Octave).
 2. Editá **solo** el bloque `%% ===== EDITAR ACA =====`. Cada variable trae su
-   comentario con unidades.
+   comentario con unidades. Lo que la letra no da va en `[]`.
 3. Corré con **F5**, o escribí el nombre del script en la consola, parado en la
-   carpeta `octave/`.
-4. En la consola sale el bloque **RESULTADOS A ENTREGAR**: es lo que va a la
-   hoja de examen. Después se abre el gráfico.
+   carpeta `octave/`. `FGV.m` necesita la carpeta `motores/` al lado.
+4. En la consola sale primero `CASO DETECTADO` (chequealo contra la letra) y
+   después **RESULTADOS A ENTREGAR**: es lo que va a la hoja de examen. Después
+   se abre el gráfico.
 5. Para guardar el gráfico, poné `GUARDAR_PNG = 'nombre.png'`.
 6. Al final de cada script está el bloque **CALCULOS SUELTOS**, comentado. Las
    funciones quedan cargadas después de correr el script, así que podés usarlas
@@ -154,21 +175,26 @@ verificar.
 
 ## 4. Notas por script
 
-### `FGV_trapezoidal.m` / `FGV_rectangular.m`
+### `FGV.m` — compuerta
 
-- El control aguas abajo se elige con `CONTROL`: `'yn'` (canal largo), `'caida'` o
-  `'lago'`.
 - Te dice si la descarga es libre o ahogada, dónde queda el resalto, la fuerza
   sobre la compuerta, la potencia disipada, la abertura máxima para descarga
   libre y la abertura mínima por `TAU_MAX`.
 - El gráfico tiene dos paneles, el perfil completo y el detalle de la compuerta y
   el resalto, porque una M1 de varios km aplasta todo lo demás.
-- `FGV_rectangular.m` **se genera**: no lo edites a mano si vas a cambiar el
-  motor. Se regenera con
-  `CLAUDE TOOLS\scripts-python\gen_fgv_rectangular_hha.py`, que lee
-  `gen_fgv_rectangular_hha_bloque.m`. Editar el bloque EDITAR ACA sí se puede.
 
-### `FGV_dos_lagos.m`
+### `FGV.m` — canal sin compuerta
+
+- Integra desde el control (caída o lago) hacia aguas arriba y te da la curva
+  (M1, M2, S1…), dónde llega a yn y el tirante al inicio del canal (x = 0).
+- Canal S con lago alto: ubica el resalto (donde la S1 baja hasta conj(yn)) y su
+  potencia disipada. Si el lago queda por debajo de conj(yn), avisa que el
+  resalto se va al lago.
+- Verificado contra un paso directo independiente en Python, en 6 casos: yc, yn,
+  distancia a yn, tirante al inicio y posición del resalto coinciden. **No tiene
+  resuelto oficial con el que contrastarlo.**
+
+### `FGV.m` — dos lagos
 
 - Entrada: E(y0) = hLA, sin pérdidas. Salida: y(L) = hLB, o yc si hLB < yc.
 - Da Q máximo, el rango de hLB en que Q no depende de hLB (canal M) y el rango
@@ -177,9 +203,10 @@ verificar.
   fórmula está en el encabezado.
 - No encadena dos tramos de distinta pendiente.
 
-### `FGV_circular.m`
+### `FGV.m` — circular
 
-- `CONTROL = 'caida'` o `'tirante'`. Da yc, yn (y el segundo yn cuando Q está
+- Control: caída libre al final, o tirante conocido (`H_LAGO_B` al final, o
+  `X_CTRL` / `Y_CTRL` en otro punto). Da yc, yn (y el segundo yn cuando Q está
   entre Q lleno y Q máximo) y si el colector **entra en carga**.
 - **No hay resuelto oficial con el que contrastarlo.** Los yc y yn se
   verificaron contra un cálculo independiente en Python, en 6 casos.
@@ -190,31 +217,32 @@ verificar.
   Tipos 3 a 6 no: el script avisa si y1/D < 1,5, pero no los resuelve.
 - El script **asume alcantarilla larga** (tipo 2). La decisión entre larga y
   corta va con el ábaco del teórico (Fig. 3.2.5 / 3.2.6).
-- h4 sale de `H4_DESDE`:
-  - `'canal'`: yn del canal de aguas abajo.
-  - `'dato'`: el nivel del lago, o el tirante que te dio **antes** un FGV del
-    cauce. Ese flujo es típico: primero corrés el FGV para sacar h4, después la
-    alcantarilla con `H4_DESDE = 'dato'`.
+- h4: con `H4 = []` toma el yn del canal de aguas abajo. Si lo cargás, es el
+  nivel del lago o el tirante que te dio **antes** un FGV del cauce. Ese flujo es
+  típico: primero corrés `FGV.m` para sacar h4, después la alcantarilla con `H4`
+  cargado.
+- Podés poner varios caudales (o varios y1) a la vez: `Q = [10 6]`. Si cargás H4,
+  va uno por caudal.
 - Las celdas rectangulares usan **perímetro cerrado** (tubo lleno). Ver
   VERIFICAR abajo.
 
 ### `Bombas.m`
 
-- **ORIGEN**:
-  - `'tanque'` cuando el punto 1 es una superficie libre (v1 = 0).
-  - `'manometro'` cuando te dan la lectura en la cañería de succión: ahí sí
-    se suma vs²/2g.
+- **Punto 1** (sale de `p1`):
+  - `p1 = []`: superficie libre de un tanque o río (p1 = 0, v1 = 0).
+  - `p1` cargado: lectura del manómetro en la cañería de succión; ahí sí se
+    suma vs²/2g.
   - **Error viejo:** los scripts originales sumaban vs²/2g también con tanque.
     Por eso 2020 dic da kv 66,60 acá contra ≈ 67,6 en el script viejo: la
     diferencia es exactamente un vs²/2g.
-- **DESCARGA**:
-  - `'tanque'` suma `K_SAL·vi²/2g`. Si la letra dice que "ki incluye todas las
-    pérdidas", poné `K_SAL = 0`.
-  - `'chorro'` sale a la atmósfera por la tobera `D_TOBERA` y suma vt²/2g.
-- **Serie vs paralelo:** en serie se suman las H a igual Q; va cuando una bomba
-  no llega al desnivel. En paralelo se suman los Q a igual H; va cuando falta
-  caudal, y **no sube la H máxima**. Si la configuración no levanta, el script
-  lo dice y sugiere la otra.
+- **Punto 2** (sale de `D_TOBERA`):
+  - `D_TOBERA = []`: llega a un tanque y suma `K_SAL·vi²/2g`. Si la letra dice
+    que "ki incluye todas las pérdidas", poné `K_SAL = 0`.
+  - `D_TOBERA` cargado: sale a la atmósfera en chorro y suma vt²/2g. Sin tobera,
+    poné `D_TOBERA = Di`.
+- **Serie vs paralelo:** en serie se suman las H a igual Q; en paralelo se suman
+  los Q a igual H y **no sube la H máxima**. El criterio automático (H0 contra
+  Hest) está en §1. Si la configuración no levanta, el script lo dice.
 - **NPSH en serie:** la 2.ª bomba aspira con la H que le dio la 1.ª, así que su
   NPSHd es mucho mayor y la que cavita es la primera. En paralelo la succión es
   común.
@@ -238,10 +266,11 @@ figuran dos de ellos.
 |---|---|---|---|---|
 | Planilla, hojas 1-4 | 2025 feb 1, Ej. 2 | tc 49,07 min · Qrac 32,99 · Tp 0,549 / Tb 1,465 h · qp 20,83 m³/s/cm · QNRCS 43,63 m³/s a 1,37 h | 49,1 · 32,99 · 0,5491 / 1,4645 · 20,83 · 43,60 (manuscrito 43,4) | ✓ |
 | Planilla, hoja 7 | 2025 feb 2, Ej. 3 | encharcamiento 10 min · Vinf 18,25 mm · Vesc 10,75 mm | 10 · 18,248 · 10,752 | ✓ |
-| `FGV_trapezoidal.m` | 2020 dic, Ej. 1 | yc e y1 exactos con g = 9,8 · resalto 30,37 m · F 113,4 | resalto 30,14 · F 113,6 | ✓ (la diferencia viene de la g, ver §2) |
-| `FGV_rectangular.m` | 2024 mar, a = 0,35 y a = 0,6 | corre los dos casos | — | ✓ |
-| `FGV_dos_lagos.m` | 2019 dic a/b/c + 2022 dic partes 1-3 | los 5 casos iguales al resuelto | — | ✓ |
-| `FGV_circular.m` | 6 casos propios | yc / yn iguales a Python independiente | sin resuelto oficial | ✓ parcial |
+| `FGV.m` compuerta trapezoidal | 2020 dic, Ej. 1 | yc e y1 exactos con g = 9,8 · resalto 30,37 m · F 113,4 | resalto 30,14 · F 113,6 | ✓ (la diferencia viene de la g, ver §2) |
+| `FGV.m` compuerta rectangular | 2024 mar, a = 0,35 y a = 0,6 | corre los dos casos | — | ✓ |
+| `FGV.m` dos lagos | 2019 dic a/b/c + 2022 dic partes 1-3 | los 5 casos iguales al resuelto | — | ✓ |
+| `FGV.m` circular | 6 casos propios | yc / yn iguales a Python independiente | sin resuelto oficial | ✓ parcial |
+| `FGV.m` sin compuerta | 6 casos propios | yc, yn, distancia a yn, y(0), resalto iguales a paso directo en Python | sin resuelto oficial | ✓ parcial |
 | `Alcantarilla.m` | 2019 feb | valores oficiales | — | ✓ |
 | `Bombas.m` serie | 2019 feb | Q 9,18 L/s · H 55,5 · 7,30 kW · NPSHd 9,00 | 9,13 · 55,5 · 7,3 kW · NPSHd ≈ 8,5 | **VERIFICAR NPSHd** |
 | `Bombas.m` paralelo + kv | 2019 jul | Q 193,9 · 70,6 kW · kv 14,57 · z1 mín −2,34 | 70,1 kW · z1 mín −2,3 | ✓ |

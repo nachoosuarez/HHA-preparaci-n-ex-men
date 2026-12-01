@@ -1,58 +1,10 @@
 % =========================================================================
-%  FGV_circular.m   -   COLECTOR / CONDUCTO DE SECCION CIRCULAR A SUPERFICIE LIBRE
-% =========================================================================
-%
-%  CUANDO USAR
-%    Conducto circular de diametro d, caudal Q CONOCIDO, flujo a superficie
-%    libre (no lleno). x = 0 en la entrada, x = L en la salida, x crece
-%    hacia aguas abajo. Control (CONTROL):
-%      'caida'    el colector descarga en CAIDA LIBRE en x = L (y = yc ahi).
-%                 Si el colector es S (fuerte), la caida no controla: se
-%                 toma y = yc a la ENTRADA y se integra hacia aguas abajo.
-%      'tirante'  tirante conocido Y_CTRL en x = X_CTRL (camara, nivel de un
-%                 rio en la descarga, etc.). Si Y_CTRL > yc se integra hacia
-%                 aguas arriba; si Y_CTRL < yc, hacia aguas abajo.
-%
-%  QUE TE DA (lo que suelen pedir)
-%    - yc y Ec
-%    - yn (y el SEGUNDO yn cuando Q esta entre Q lleno y Q max)
-%    - Q a seccion llena y Q maximo en uniforme (en y ~ 0.938 d)
-%    - velocidad, Froude y tension rasante en uniforme
-%    - perfil FGV, nombre de la curva, donde llega a yn y si ENTRA EN CARGA
-%    - grafico: perfil + seccion transversal + curva de llenado parcial
-%
-%  NO USAR
-%    - canal abierto rectangular / trapezoidal         -> FGV_rectangular.m / FGV_trapezoidal.m
-%    - alcantarilla con nivel aguas arriba (tipos 1/2)  -> Alcantarilla.m
-%    - resalto dentro del colector: aca no se busca solo; usar conjugado()
-%      del bloque CALCULOS SUELTOS contra el tirante de aguas abajo.
-%
-%  COMO CORRER
-%    Octave: abrir este archivo y F5 (o escribir  FGV_circular  en la consola
-%    parado en esta carpeta). Editar SOLO el bloque EDITAR ACA.
-%
-%  Geometria con el angulo al centro  th = 2 acos(1 - 2y/d):
-%    A = d^2 (th - sin th)/8    P = th d/2    B = d sin(th/2)
-%  Energia E = y + Q^2/(2 g A^2). Sf por Manning. tau = gamma R S.
+%  motor_circular.m  -  MOTOR (no se corre solo: lo llama FGV.m con source)
+%  Colector CIRCULAR a superficie libre
+%  Codigo copiado TAL CUAL de FGV_circular.m (lineas 56-295) (verificado contra los resueltos).
+%  Las variables de entrada las arma FGV.m a partir del bloque EDITAR ACA.
 % =========================================================================
 1;
-clear; clc; close all;
-
-%% ============================ EDITAR ACA ================================
-Q   = 0.73;      % caudal (m3/s)
-d   = 1.0;       % diametro interior (m)
-S0  = 0.001;     % pendiente de fondo (m/m)
-n   = 0.014;     % coeficiente de Manning
-g   = 9.8;       % gravedad (ojo: algunas soluciones oficiales usan 9.81)
-
-CONTROL = 'tirante'; % 'caida' | 'tirante'
-L       = 500;       % largo del colector (m)
-X_CTRL  = 500;       % solo 'tirante': x donde se conoce el tirante (m)
-Y_CTRL  = 0.90;      % solo 'tirante': tirante conocido en X_CTRL (m)
-
-TOL_YN      = 0.01;  % se considera "llego a yn" cuando |y - yn| / yn < 1 %
-GUARDAR_PNG = '';    % ej. 'perfil_circ.png' para guardar el grafico; '' = no guardar
-%% ========================================================================
 
 
 % ------------------------------ funciones --------------------------------

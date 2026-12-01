@@ -9,21 +9,23 @@
 %      TIPO 1  salida ahogada  (h4/D >= 1):  h1 = h4 + perdidas
 %      TIPO 2  salida libre pero tubo lleno (hidraulicamente larga):
 %              h1 = D + perdidas   (h3 = D), con la entrada ahogada y1/D >= 1.5
-%    Dos preguntas tipicas (MODO):
-%      'Q'   te dan el caudal  -> tirante aguas arriba y1 (y tipo de flujo)
-%      'y1'  te dan el tirante aguas arriba (evento extremo) -> caudal Q
-%    El tirante a la salida h4 sale de (H4_DESDE):
-%      'canal'  tirante normal yn del canal de aguas abajo (canal "largo",
-%               sin control aguas abajo). Trapezoidal; m = 0 -> rectangular.
-%      'dato'   lo das vos: nivel de un lago, o el tirante que te dio el
-%               perfil FGV del cauce (FGV_rectangular / FGV_trapezoidal).
+%
+%  COMO DETECTA EL CASO (cargas lo que da la letra, lo que falta va en [])
+%    Q cargado,  Y1 = [] ...... te dan el caudal -> tirante aguas arriba y1
+%    Q = [],     Y1 cargado ... te dan y1 (evento extremo) -> caudal Q
+%    D cargado ................ tubo CIRCULAR
+%    D = [] ................... celda RECTANGULAR B_alc x H_alc
+%    H4 cargado ............... h4 es dato (nivel de un lago, o el tirante que
+%                               te dio el perfil FGV del cauce, ver FGV.m)
+%    H4 = [] .................. h4 = yn del canal de aguas abajo (canal "largo",
+%                               sin control). Trapezoidal; m_can = 0 -> rectangular.
 %
 %  QUE TE DA (lo que suelen pedir)
 %    - tipo de flujo (1 o 2) con el chequeo que lo justifica
 %    - h1 (sobre zampeado de SALIDA) e y1 = h1 - z (sobre zampeado de ENTRADA)
 %    - perdida de entrada y por friccion, por separado
-%    - en modo 'y1': el caudal Q que pasa (evento extremo vs caudal de diseno)
-%    - yn, yc y clase M/S del canal de aguas abajo (si H4_DESDE = 'canal')
+%    - con Y1 dato: el caudal Q que pasa (evento extremo vs caudal de diseno)
+%    - yn, yc y clase M/S del canal de aguas abajo (si H4 = [])
 %    - grafico: esquema longitudinal + curva h1(Q) de la alcantarilla
 %
 %  NO USAR / NO CUBRE
@@ -31,7 +33,7 @@
 %      el script avisa si y1/D < 1.5, pero no los resuelve.
 %    - Tipo 2 vs Tipo 3 (larga vs corta) se decide con el abaco del teorico
 %      (Fig. 3.2.5 / 3.2.6, con L/D y S0). Aca se ASUME larga -> Tipo 2.
-%    - colector a superficie libre (no lleno) -> FGV_circular.m
+%    - colector a superficie libre (no lleno) -> FGV.m con D cargado
 %
 %  COMO CORRER
 %    Octave: abrir este archivo y F5 (o escribir  Alcantarilla  en la consola
@@ -46,16 +48,14 @@
 clear; clc; close all;
 
 %% ============================ EDITAR ACA ================================
-% --- que te piden ---
-MODO = 'Q';             % 'Q'  -> dato Q, calcula y1   |   'y1' -> dato y1, calcula Q
-Q_DATO  = [10 6];       % MODO 'Q' : caudal(es) TOTAL(es) en m3/s (uno o varios)
-Y1_DATO = [];           % MODO 'y1': tirante(s) aguas arriba sobre zampeado de ENTRADA (m)
+% --- dato de la letra: UNO de los dos, el otro en [] ---
+Q  = [10 6];            % caudal(es) TOTAL(es) en m3/s (uno o varios)   -> calcula y1
+Y1 = [];                % tirante(s) aguas arriba sobre zampeado de ENTRADA (m) -> calcula Q
 
 % --- alcantarilla ---
-SECCION = 'circular';   % 'circular' | 'rectangular'
-D       = 1.0;          % diametro (m)                      (si circular)
-B_alc   = 2.0;          % ancho (m)                         (si rectangular)
-H_alc   = 1.5;          % altura (m), hace de "D"            (si rectangular)
+D       = 1.0;          % diametro (m).  [] -> celda rectangular B_alc x H_alc
+B_alc   = [];           % ancho (m)                          (solo si D = [])
+H_alc   = [];           % altura (m), hace de "D"            (solo si D = [])
 Ntubos  = 3;            % tubos / celdas iguales en paralelo (Q se reparte igual)
 n_alc   = 0.013;        % Manning de la alcantarilla
 L_alc   = 15;           % largo (m)
@@ -63,16 +63,40 @@ S0_alc  = 0.0007;       % pendiente de la alcantarilla -> z = S0_alc*L (desnivel
 rD      = 0.02;         % r/D (o r/H) de la embocadura -> CD1 de la Tabla 3.2.1
 
 % --- tirante a la salida h4 ---
-H4_DESDE = 'canal';     % 'canal' -> yn del canal de aguas abajo  |  'dato' -> H4_DATO
-b_can   = 4.5;          % ancho de fondo del canal (m)
+H4      = [];           % h4 (m) dato, uno por caso (o uno para todos). [] -> yn del canal
+b_can   = 4.5;          % ancho de fondo del canal de aguas abajo (m)    (si H4 = [])
 m_can   = 2.5;          % talud m:1 (m = 0 -> rectangular)
 n_can   = 0.02;         % Manning del canal
 S0_can  = 0.0007;       % pendiente del canal
-H4_DATO = [];           % 'dato': h4 (m), uno por cada caso (o uno solo para todos)
 
 g = 9.8;                % gravedad (ojo: algunas soluciones oficiales usan 9.81)
 GUARDAR_PNG = '';       % ej. 'alcantarilla.png'; '' = no guardar
 %% ========================================================================
+
+
+%% ============================ DETECTOR ==================================
+if ~isempty(Q) && ~isempty(Y1), error('Cargaste Q e Y1: deja UNO solo (el otro en []).'); end
+if  isempty(Q) &&  isempty(Y1), error('Carga Q (calcula y1) o Y1 (calcula Q).'); end
+if ~isempty(Q)
+  MODO = 'Q';   Q_DATO = Q;  Y1_DATO = [];
+  c1 = 'te dan Q -> calcula y1';                     p1 = 'Q cargado';
+else
+  MODO = 'y1';  Q_DATO = []; Y1_DATO = Y1;
+  c1 = 'te dan y1 -> calcula Q';                     p1 = 'Y1 cargado';
+end
+if ~isempty(D)
+  SECCION = 'circular';     c2 = 'tubo CIRCULAR';   p2 = 'D cargado';
+else
+  if isempty(B_alc) || isempty(H_alc), error('D = []: carga B_alc y H_alc (celda rectangular).'); end
+  SECCION = 'rectangular';  c2 = 'celda RECTANGULAR'; p2 = 'D = []';
+end
+if ~isempty(H4)
+  H4_DESDE = 'dato';  H4_DATO = H4;  c3 = 'h4 DATO';                  p3 = 'H4 cargado';
+else
+  H4_DESDE = 'canal'; H4_DATO = [];  c3 = 'h4 = yn del canal aguas abajo'; p3 = 'H4 = []';
+end
+printf('\nCASO DETECTADO: ALCANTARILLA llena, %s, %s, %s\n   (porque %s, %s, %s)\n', ...
+       c2, c1, c3, p1, p2, p3);
 
 
 % ------------------------------ funciones --------------------------------
@@ -264,7 +288,8 @@ for k = 1:ifelse_str(strcmp(H4_DESDE,'canal'), 1, min(ncas, numel(H4_DATO)))
 end
 plot(Qs, y1s, 'ko', 'markerfacecolor', 'k');
 plot(Qc([1 end]), 1.5*Dref*[1 1], ':', 'color', rojo);
-text(Qc(2), 1.5*Dref, ' y1/D = 1.5', 'color', rojo, 'verticalalignment', 'bottom');
+if strcmp(SECCION,'circular'), letraD = 'D'; else letraD = 'H'; end
+text(Qc(2), 1.5*Dref, [' y1/' letraD ' = 1.5'], 'color', rojo, 'verticalalignment', 'bottom');
 xlabel('Q total (m3/s)');  ylabel('y1 (m)');
 title('Curva y1(Q): tirante aguas arriba necesario para pasar Q');
 
