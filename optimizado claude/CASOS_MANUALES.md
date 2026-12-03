@@ -162,7 +162,7 @@ Valores leídos de las salidas en `CLAUDE TOOLS\temp\prueba_examen_2026feb\<caso
 | 2019 jul P1 | 2 TRAMOS, `H_LAGO_A=2`, `H_LAGO_B=2.6` | Q = 24.999 (entrada crítica) | md ✔ |
 | 2019 jul P2 | idem + `X_RESALTO=35` | H_LAGO_B = 2.3568 (control fino: resalto en x = 35.03) — 222 s | md hLB = 2.354 ✔ (0.1 %) |
 | 2022 jul P2 | 3 TRAMOS (steep / horizontal / M) | Q = 9.7924 | md ✔ |
-| 2022 jul P3 | idem + `X_RESALTO=500` | (se completa al terminar la corrida) | md hLB ≈ 1.65 |
+| 2022 jul P3 | idem + `X_RESALTO=500` | H_LAGO_B = 1.6524 (control fino: resalto en x = 500.00) — 333 s | md hLB ≈ 1.65 ✔ |
 | 2023 dic P1/P2 | 2 TRAMOS rectangulares | Q = 5.7042 / 4.9992 | md ✔ |
 | 2024 dic P1/P2 | 2 TRAMOS (m 1 → 0.5) | Q = 10.2244; umbrales yc = 1.5596 y conj(yn) = 2.1337 | md ✔ |
 
