@@ -1,0 +1,36 @@
+BLOQUE CARGADO:
+Q=19.6010; b=5.5; m=1; D=[]; S0=0.001; n=0.012; g=9.81; TAU_MAX=[]; H_LAGO_A=[]; H_LAGO_B=[];
+A_COMPUERTA=0.8; L=800; L_ARRIBA=3200;
+GUARDAR_PNG = '';
+
+SALIDA:
+
+CASO DETECTADO: CANAL TRAPEZOIDAL con COMPUERTA a = 0.800 m, CAIDA LIBRE a L = 800.0 m
+   (porque A_COMPUERTA cargada, L cargado sin H_LAGO_B)
+
+==================== RESULTADOS A ENTREGAR ====================
+ Datos: Q=19.601 m3/s  b=5.500 m  m=1.00  S0=0.00100  n=0.0120  g=9.81
+ Control aguas abajo: caida  (L = 800.0 m)
+---------------------------------------------------------------
+ yc = 1.0213 m          (Fr = 1)
+ yn = 1.1926 m          (Manning)
+ Canal tipo M (pendiente suave, uniforme subcritico)
+---------------------------------------------------------------
+ Abertura a = 0.8000 m
+ Tirante subcritico de aguas abajo en la compuerta y_ref = 1.1925 m
+ Conjugado de a:  a* = 1.2764 m
+ DESCARGA LIBRE   (a < yc y a* >= y_ref)
+ y1 aguas arriba  = 1.3362 m  (alterno de a, curva M1)
+ y2 vena contraida = a = 0.8000 m  (curva M3)
+ RESALTO a x = 25.19 m aguas abajo de la compuerta:  0.8660 -> 1.1924 m
+ Potencia disipada en el resalto Pdis = 2.00 kW
+ FUERZA sobre la compuerta F = 2.86 kN
+ Abertura MAXIMA con descarga libre a_max = 0.8659 m
+ tau en la vena contraida = 24.67 Pa
+ Aguas arriba: la M1 llega a yn (+-1%) a 451 m de la compuerta
+===============================================================
+
+
+[PRUEBA P3] y en la compuerta con y(-500)=1.8 : 2.2693 m   E = 2.3323 m
+[PRUEBA P3] abertura minima a = alterno sup de E = 0.5477 m
+DEBUG: FC_WEIGHT didn't match

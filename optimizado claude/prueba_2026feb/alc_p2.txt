@@ -1,0 +1,25 @@
+BLOQUE CARGADO:
+Q=10; Y1=[]; H4=1.5636; D=[]; B_alc=2; H_alc=1.5; Ntubos=1; n_alc=0.013; L_alc=20; S0_alc=0.003; rD=0.02;
+b_can=3.5; m_can=0; n_can=0.009; S0_can=0.0003; g=9.8;
+GUARDAR_PNG = '';
+
+SALIDA:
+
+CASO DETECTADO: ALCANTARILLA llena, celda RECTANGULAR, te dan Q -> calcula y1, h4 DATO
+   (porque Q cargado, D = [], H4 cargado)
+
+==================== RESULTADOS A ENTREGAR ====================
+ Alcantarilla: 1 x rectangular 2.00 x 1.50 m (B x H)   n=0.0130  L=20.0 m  S0=0.00300
+   AT = 3.0000 m2 (c/u)   Rh = 0.4286 m   CD1(r/D=0.02) = 0.880   z = S0 L = 0.0600 m
+   perdidas = Qt^2 x (0.0073 entrada + 0.0012 friccion),  Qt = Q/1
+   h4 = dato (lago o perfil FGV del cauce)
+---------------------------------------------------------------
+ CASO 1:  Q = 10.000 m3/s (dato)   Q por tubo = 10.0000 m3/s
+   h4 = 1.5636 m   h4/D = 1.042  -> >= 1: salida AHOGADA  =>  TIPO 1
+   h1 = h4 + perdidas
+   perdida entrada = 0.7320 m   perdida friccion = 0.1162 m   V = 3.333 m/s
+   h1 = 2.4119 m  (sobre zampeado de SALIDA)
+   >> y1 = h1 - z = 2.3519 m   y1/D = 1.568  (sobre zampeado de ENTRADA)
+===============================================================
+
+DEBUG: FC_WEIGHT didn't match

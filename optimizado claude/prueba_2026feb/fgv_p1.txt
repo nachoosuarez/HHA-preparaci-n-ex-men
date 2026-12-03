@@ -1,0 +1,30 @@
+BLOQUE CARGADO:
+Q=[]; b=5.5; m=1; D=[]; S0=0.001; n=0.012; g=9.81; TAU_MAX=[]; H_LAGO_A=[]; H_LAGO_B=[];
+A_COMPUERTA=[]; L=4000; H_LAGO_A=1.5;
+GUARDAR_PNG = '';
+
+SALIDA:
+
+CASO DETECTADO: CANAL TRAPEZOIDAL ENTRE DOS LAGOS, Q incognita, descarga LIBRE al final
+   (porque Q = [] y H_LAGO_B = [])
+
+==================== RESULTADOS A ENTREGAR ====================
+ Datos: L=4000.0 m  b=5.500 m  m=1.00  S0=0.00100  n=0.0120  g=9.81
+        hLA=1.500 m (x=0)   hLB=libre (x=L)
+---------------------------------------------------------------
+ Q MAXIMO posible (entrada critica, E(yc)=hLA) = 20.4357 m3/s
+ Control: canal M: Q por shooting (E en la entrada = hLA)
+---------------------------------------------------------------
+ CAUDAL  Q = 19.6010 m3/s
+ yc = 1.0213 m    yn = 1.1926 m    canal tipo M (pendiente suave)
+ Entrada x=0 : y0 = 1.1926 m   E0 = 1.5000 m  (= hLA)
+ Salida  x=L : yL = 1.0218 m  (= yc: salida critica, hLB no controla)
+ Curva: M2
+ y ~ yn (+-1%) desde la entrada hasta x = 3765.7 m
+---------------------------------------------------------------
+ Con salida CRITICA (lago B bajo): Q = 19.6010 m3/s, yc = 1.0213 m
+   -> Q NO depende de hLB mientras hLB <= 1.0213 m
+ Canal MUY LARGO (y0 -> yn, E(yn)=hLA): Q -> 19.6010 m3/s
+===============================================================
+
+DEBUG: FC_WEIGHT didn't match

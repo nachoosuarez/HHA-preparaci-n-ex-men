@@ -1,0 +1,27 @@
+BLOQUE CARGADO:
+Q=[]; Y1=2.45; H4=1.4304; D=[]; B_alc=2; H_alc=1.5; Ntubos=1; n_alc=0.013; L_alc=20; S0_alc=0.003; rD=0.02;
+b_can=3.5; m_can=0; n_can=0.009; S0_can=0.0003; g=9.8;
+GUARDAR_PNG = '';
+
+SALIDA:
+
+CASO DETECTADO: ALCANTARILLA llena, celda RECTANGULAR, te dan y1 -> calcula Q, h4 DATO
+   (porque Y1 cargado, D = [], H4 cargado)
+
+==================== RESULTADOS A ENTREGAR ====================
+ Alcantarilla: 1 x rectangular 2.00 x 1.50 m (B x H)   n=0.0130  L=20.0 m  S0=0.00300
+   AT = 3.0000 m2 (c/u)   Rh = 0.4286 m   CD1(r/D=0.02) = 0.880   z = S0 L = 0.0600 m
+   perdidas = Qt^2 x (0.0073 entrada + 0.0012 friccion),  Qt = Q/1
+   h4 = dato (lago o perfil FGV del cauce)
+---------------------------------------------------------------
+ CASO 1:  y1 = 2.450 m (dato)  ->  Q = 10.9117 m3/s   (Q por tubo = 10.9117)
+   h4 = 1.4304 m   h4/D = 0.954  -> < 1: salida libre  =>  TIPO 2 (si es hidraulicamente larga)
+   h1 = D + perdidas   (h3 = D, sale a tubo lleno)
+   perdida entrada = 0.8716 m   perdida friccion = 0.1384 m   V = 3.637 m/s
+   h1 = 2.5100 m  (sobre zampeado de SALIDA)
+   >> y1 = h1 - z = 2.4500 m   y1/D = 1.633  (sobre zampeado de ENTRADA)
+   y1/D >= 1.5: entrada ahogada, OK Tipo 2.
+   (larga vs corta: confirmar con el abaco Fig. 3.2.5, L/D = 13.3, S0 = 0.0030)
+===============================================================
+
+DEBUG: FC_WEIGHT didn't match
