@@ -276,6 +276,69 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+k = 1;
+if Q_incog
+  printf(' %d) Q INCOGNITA: lago A a %.1f m aguas arriba. Entrada sin perdidas: se conserva\n', k, L_ARRIBA);
+  printf('    la ENERGIA, H_LAGO_A = E(y en el lago). Se tantea Q: para cada Q se arma la rama\n');
+  printf('    de aguas abajo, la compuerta y la curva de aguas arriba, hasta cumplir\n');
+  printf('    E = %.3f m  ->  Q = %.4f m3/s.\n', H_LAGO_A, Q);  k = k + 1;
+end
+printf(' %d) yc (Fr = 1) = %.4f m;  yn (Manning, Sf = S0) = %.4f m  ->  canal %s.\n', k, yc, yn, tipo);  k = k + 1;
+if ~isnan(a_min)
+  printf(' %d) a_min por rasante: tau(y) = gamma Rh S_f(y) = TAU_MAX = %.1f Pa en la vena\n', k, TAU_MAX);
+  printf('    contraida (la zona mas rapida) -> a_min = %.4f m. Con a menor, y menor, v mayor -> erosiona.\n', a_min);  k = k + 1;
+end
+if ~isnan(yref)
+  printf(' %d) Control de aguas abajo (%s): rama subcritica integrada desde x = L hasta la\n', k, CONTROL);
+  printf('    compuerta con FGV -> tirante que "espera" aguas abajo: y_ref = %.4f m.\n', yref);
+else
+  printf(' %d) Control de aguas abajo (%s): no hay rama subcritica aguas abajo (canal S sin control alto).\n', k, CONTROL);
+end
+k = k + 1;
+if ~isnan(a_yobj)
+  printf(' %d) Abertura por tirante pedido: se tantea a hasta que la curva de aguas arriba\n', k);
+  printf('    de y %.3f m a %.1f m de la compuerta -> a = %.4f m.\n', Y_ARRIBA(2), Y_ARRIBA(1), a_yobj);  k = k + 1;
+end
+printf(' %d) Libre o ahogada: a = %.4f m', k, a);
+if ~isnan(a_star), printf(', conjugado a* = %.4f m (cantidad de movimiento)', a_star); end
+printf('.\n');  k = k + 1;
+if libre
+  printf('    a < yc y a* >= y_ref: el resalto no puede pegarse a la compuerta -> DESCARGA LIBRE.\n');
+  printf(' %d) Compuerta ideal libre: se conserva la ENERGIA entre aguas arriba y la vena:\n', k);
+  printf('    E1 = E(a) = %.4f + %.4f = %.4f m -> alterno subcritico y1 = %.4f m.\n', ...
+         a, Q^2/(2*g*geo(a,b,m)^2), E1, y1);  k = k + 1;
+  printf(' %d) Fuerza: NO se conserva M (actua la compuerta): F = gamma (M1 - M2)\n', k);
+  printf('    = %.0f*(%.4f - %.4f) = %.2f kN.\n', gam, Mom(y1,Q,b,m,g), Mom(a,Q,b,m,g), F/1000);  k = k + 1;
+  printf(' %d) Aguas abajo: supercritico desde y = a, FGV hacia aguas abajo (curva %s).\n', k, nombre_curva(a,yn,yc));
+  if hay_resalto
+    printf('    Resalto donde conj(supercritico) = subcritico de aguas abajo: x = %.2f m,\n', xr);
+    printf('    %.4f -> %.4f m. Se conserva M, se pierde E: dE = %.4f m, Pdis = %.2f kW.\n', ...
+           yr1, yr2, Esp(yr1,Q,b,m,g) - Esp(yr2,Q,b,m,g), Pdis/1000);
+  else
+    printf('    El conjugado nunca alcanza la rama subcritica: no hay resalto en el canal.\n');
+  end
+  k = k + 1;
+else
+  printf('    a >= yc o a* < y_ref: el resalto se pega a la compuerta -> DESCARGA AHOGADA.\n');
+  printf(' %d) Flujo dividido: entre la vena (2) y aguas abajo (3) se conserva M con la\n', k);
+  printf('    presion del colchon: yG2*A2 + Q^2/(g Aa) = M3 = %.4f -> y2 = %.4f m.\n', M3, y2);  k = k + 1;
+  printf(' %d) Entre aguas arriba (1) y la vena se conserva E: E1 = y2 + Q^2/(2g Aa^2) = %.4f m\n', k, E1);
+  printf('    -> y1 = %.4f m. Fuerza F = gamma (M1 - M3) = %.2f kN; perdida = %.2f kW.\n', y1, F/1000, Pdis/1000);  k = k + 1;
+end
+printf(' %d) Aguas arriba: desde y1 = %.4f m se integra FGV hacia aguas arriba (rama subcritica,\n', k, y1);
+printf('    curva %s).', nombre_curva(y1,yn,yc));
+if ~isnan(x_llega_yn), printf(' Llega a yn a %.0f m de la compuerta.', x_llega_yn); end
+if ~isnan(x_res_arriba), printf(' Canal S: resalto desde yn a %.1f m antes de la compuerta.', x_res_arriba); end
+printf('\n');
+if ~isnan(a_max)
+  printf('    a_max libre: conj(a_max) = y_ref -> a_max = %.4f m (con a mayor se ahoga).\n', a_max);
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 % Panel de arriba: perfil completo. Panel de abajo: detalle compuerta/resalto.
 if strcmp(CONTROL,'yn')

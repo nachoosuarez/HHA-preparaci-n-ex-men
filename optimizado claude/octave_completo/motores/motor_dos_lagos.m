@@ -255,6 +255,63 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Que se conserva en cada parte. Solo explica: no cambia ningun resultado.
+A0   = geo(y0,b,m);
+txtB = 'descarga libre';  if ~isinf(hLB), txtB = sprintf('hLB = %.3f m', hLB); end
+printf('==================== JUSTIFICACION ============================\n');
+if ~(esM || esH) && ~ahogada
+  % ---------------- canal S, entrada critica ----------------
+  ycL = ysup(end);  if hay_resalto, ycL = interp1(xsup,ysup,L); end
+  printf(' 1) ENTRADA (lago A -> x=0): se conserva la ENERGIA (Bernoulli, sin\n');
+  printf('    perdida de entrada, lago en reposo): hLA = y0 + Q^2/(2g A0^2).\n');
+  printf('    Hipotesis: canal S -> la entrada es seccion de CONTROL, y0 = yc.\n');
+  printf('    -> hLA = E(yc):  %.3f = %.4f + %.4f   =>  Q = %.4f m3/s, yc = %.4f m\n', ...
+         hLA, yc, Q^2/(2*g*A0^2), Q, yc);
+  printf(' 2) VERIFICO la hipotesis: yn (Manning con ese Q) = %.4f m < yc = %.4f m\n', yn, yc);
+  printf('    -> canal S (pendiente fuerte): OK, la entrada critica es valida.\n');
+  printf(' 3) DENTRO DEL CANAL: no se conserva ni E ni M; se integra FGV\n');
+  printf('    dy/dx = (S0 - Sf)/(1 - Fr^2), Sf por Manning, desde y = yc en x = 0\n');
+  printf('    hacia aguas abajo (flujo supercritico: control aguas ARRIBA).\n');
+  printf('    yn < y < yc -> curva S2, tiende a yn:  y(L) = %.4f m\n', ycL);
+  printf(' 4) SALIDA (x = L, %s): se compara con CANTIDAD DE MOVIMIENTO.\n', txtB);
+  printf('    Conjugado de y(L) (M1 = M2):  y2* = %.4f m  (= hL2min)\n', hL2min);
+  if hay_resalto
+    printf('    hL2min < hLB < hL2max = %.4f -> el lago ahoga la salida y el RESALTO\n', hL2max);
+    printf('    entra al canal. Se ubica donde conjugado(S2) = rama S1 desde el lago:\n');
+    printf('    x = %.2f m, %.4f -> %.4f m. En el resalto se conserva M y se\n', xr, yr1, yr2);
+    printf('    pierde energia: dE = %.4f m. Aguas abajo curva S1 hasta hLB.\n', ...
+           Esp(yr1,Q,b,m,g) - Esp(yr2,Q,b,m,g));
+  else
+    printf('    hLB < y2* -> el lago NO puede sostener un resalto en el canal:\n');
+    printf('    el flujo sale supercritico, el resalto (si hay) queda fuera, en el lago.\n');
+    printf('    El lago B no afecta Q ni el perfil.\n');
+  end
+  printf('    (Q no cambia mientras hLB <= hL2max = %.4f m: entrada sigue critica)\n', hL2max);
+else
+  % ---------------- canal M / H, o S ahogado ----------------
+  if ahogada
+    printf(' 0) Canal S pero hLB = %.3f > hL2max = %.4f: el lago ahoga hasta la\n', hLB, hL2max);
+    printf('    entrada, deja de ser critica y Q baja. Se resuelve como subcritico.\n');
+  end
+  printf(' 1) SALIDA (x = L, %s): el flujo es subcritico, control aguas ABAJO.\n', txtB);
+  if hLB <= yc*1.0005
+    printf('    hLB <= yc -> la salida es CRITICA: yL = yc = %.4f m (el lago no influye).\n', yL);
+  else
+    printf('    hLB > yc -> la superficie empalma con el lago: yL = hLB = %.4f m.\n', yL);
+  end
+  printf(' 2) DENTRO DEL CANAL: no se conserva E; se integra FGV\n');
+  printf('    dy/dx = (S0 - Sf)/(1 - Fr^2), Sf por Manning, desde x = L hacia x = 0.\n');
+  printf('    Curva %s.\n', curva);
+  printf(' 3) ENTRADA (lago A -> x=0): se conserva la ENERGIA (sin perdida de entrada):\n');
+  printf('    hLA = y0 + Q^2/(2g A0^2). Q es incognita: se itera Q (tanteo) hasta que\n');
+  printf('    el perfil integrado desde la salida cumpla E(y0) = hLA.\n');
+  printf('    -> %.3f = %.4f + %.4f   =>  Q = %.4f m3/s\n', hLA, y0, Q^2/(2*g*A0^2), Q);
+  printf(' 4) VERIFICO: yn = %.4f m vs yc = %.4f m -> canal %s.\n', yn, yc, tipo);
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 azul = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];  gris = [0.45 0.45 0.45];
 zf   = @(x) S0*(L - x);                         % cota de fondo (fondo en x = L a cota 0)
@@ -269,7 +326,15 @@ plot([-dx 0], zf(0) + hLA*[1 1], '-', 'color', verde, 'linewidth', 3);          
 if ~isinf(hLB) && hLB > 0
   plot([L L+dx], zf(L) + hLB*[1 1], '-', 'color', verde, 'linewidth', 3);        % lago B
 end
-if hay_resalto, plot([xr xr], zf(xr) + [yr1 yr2], '-', 'color', rojo, 'linewidth', 3); end
+if hay_resalto
+  plot([xr xr], zf(xr) + [yr1 yr2], '-', 'color', rojo, 'linewidth', 3);
+  plot(xr, zf(xr) + yr1, 'v', 'color', rojo, 'markerfacecolor', rojo);
+  plot(xr, zf(xr) + yr2, '^', 'color', rojo, 'markerfacecolor', rojo);
+  text(xr, zf(xr) + yr1, sprintf('y1 = %.3f m (cota %.3f)  ', yr1, zf(xr)+yr1), 'color', rojo, ...
+       'horizontalalignment', 'right', 'verticalalignment', 'top');
+  text(xr, zf(xr) + yr2, sprintf('y2 = %.3f m (cota %.3f)  ', yr2, zf(xr)+yr2), 'color', rojo, ...
+       'horizontalalignment', 'right', 'verticalalignment', 'bottom');
+end
 xlim([-dx L+dx]);
 title(sprintf('Q = %.3f m3/s   (cotas: fondo, superficie azul, energia gris, lagos verde)', Q));
 ylabel('cota (m)');
@@ -279,7 +344,14 @@ plot([0 L], [yc yc], '--', 'color', rojo, 'linewidth', 1);
 if ~isinf(yn), plot([0 L], [yn yn], '--', 'color', verde, 'linewidth', 1); end
 if hay_resalto
   plot([xr xr], [yr1 yr2], '-', 'color', rojo, 'linewidth', 3);
-  text(xr, yr2, sprintf('  resalto x=%.1f', xr), 'color', rojo);
+  plot(xr, yr1, 'v', 'color', rojo, 'markerfacecolor', rojo);
+  plot(xr, yr2, '^', 'color', rojo, 'markerfacecolor', rojo);
+  text(xr, yr1, sprintf('resalto x = %.1f m  ', xr), 'color', rojo, ...
+       'horizontalalignment', 'right', 'verticalalignment', 'bottom');
+  text(xr, yr1, sprintf('y1 = %.3f  ', yr1), 'color', rojo, ...
+       'horizontalalignment', 'right', 'verticalalignment', 'top');
+  text(xr, yr2, sprintf('y2 = %.3f  ', yr2), 'color', rojo, ...
+       'horizontalalignment', 'right', 'verticalalignment', 'bottom');
 end
 if ~isempty(TAU_MAX) && ~isempty(Tr)
   for i = 1:rows(Tr), plot(Tr(i,:), [0.02 0.02]*max(yp), '-', 'color', [0.9 0.5 0], 'linewidth', 6); end

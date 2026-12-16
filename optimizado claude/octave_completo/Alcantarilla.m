@@ -243,6 +243,48 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+printf(' 1) Seccion del tubo lleno: AT = %.4f m2, P = %.4f m, Rh = AT/P = %.4f m.\n', AT, Pm, Rh);
+printf('    %d tubo(s) en paralelo con la misma carga: Q se reparte igual, Qt = Q/%d.\n', Ntubos, Ntubos);
+printf(' 2) Entre el remanso de aguas arriba (1) y la salida se conserva la ENERGIA\n');
+printf('    con perdidas (Bernoulli): h1 = h_sal + perdida de entrada + perdida por friccion.\n');
+printf('    Entrada: Qt = CD1 AT sqrt(2g dh) -> dh_e = Qt^2/(2g CD1^2 AT^2), CD1 = %.3f (r/D = %.2f, Tabla 3.2.1)\n', CD1, rD);
+printf('    Friccion (Manning a tubo lleno): Sf = n^2 V^2/Rh^(4/3) -> dh_f = Qt^2 n^2 L/(AT^2 Rh^(4/3))\n');
+printf('    -> h1 = h_sal + Qt^2 (%.4f + %.4f) = h_sal + %.4f Qt^2\n', Ke, Kf, K);
+if strcmp(H4_DESDE, 'canal')
+  printf(' 3) h4: canal largo aguas abajo sin control -> h4 = yn por Manning del canal.\n');
+else
+  printf(' 3) h4: dato (nivel de lago o tirante del perfil FGV del cauce).\n');
+end
+printf(' 4) h_sal = max(h4, D): si h4 >= D la salida esta ahogada (TIPO 1, h_sal = h4);\n');
+printf('    si h4 < D sale a tubo lleno con h3 = D (TIPO 2, alcantarilla larga).\n');
+printf(' 5) y1 = h1 - z, con z = S0 L = %.5f*%.1f = %.4f m (h1 se mide desde el zampeado de salida).\n', ...
+       S0_alc, L_alc, z);
+for k = 1:ncas
+  if tip(k) == 0
+    printf('    Caso %d: y1 = %.3f m no alcanza a llenar el tubo -> fuera del alcance (Tipo 3+).\n', k, Y1_DATO(k));
+    continue;
+  end
+  Qt = Qs(k)/Ntubos;  hs = max(h4s(k), Dref);
+  if strcmp(MODO, 'Q')
+    printf('    Caso %d (Q = %.3f dato): h4 = %.4f -> TIPO %d, h_sal = %.4f;\n', k, Qs(k), h4s(k), tip(k), hs);
+    printf('      h1 = %.4f + %.4f*%.4f^2 = %.4f m;  y1 = %.4f - %.4f = %.4f m.\n', ...
+           hs, K, Qt, h1s(k), h1s(k), z, y1s(k));
+  else
+    printf('    Caso %d (y1 = %.3f dato): h1 = y1 + z = %.4f m. Se tantea Q hasta cumplir\n', k, Y1_DATO(k), h1s(k));
+    printf('      h1 = max(h4(Q), D) + %.4f (Q/%d)^2 -> Q = %.4f m3/s (h4 = %.4f, TIPO %d).\n', ...
+           K, Ntubos, Qs(k), h4s(k), tip(k));
+  end
+  if tip(k) == 2
+    printf('      Chequeo Tipo 2: y1/D = %.3f %s 1.5 -> entrada %s.\n', y1s(k)/Dref, ...
+           ifelse_str(y1s(k)/Dref >= 1.5, '>=', '<'), ifelse_str(y1s(k)/Dref >= 1.5, 'ahogada, OK', 'NO ahogada, no vale Tipo 2'));
+  end
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 azul = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];  gris = [0.4 0.4 0.4];
 col  = {azul, rojo, verde, [0.6 0 0.6], [0.9 0.5 0]};

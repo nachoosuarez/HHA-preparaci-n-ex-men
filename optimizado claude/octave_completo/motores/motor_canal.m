@@ -125,6 +125,65 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+Ac = geo(yc,b,m);
+printf(' 1) yc: condicion de flujo critico Fr = 1 -> Q^2 B/(g A^3) = 1 (minimo de E).\n');
+printf('    yc = %.4f m, Ec = yc + Q^2/(2g Ac^2) = %.4f + %.4f = %.4f m\n', ...
+       yc, yc, Q^2/(2*g*Ac^2), Esp(yc,Q,b,m,g));
+if isinf(yn)
+  printf(' 2) yn: S0 <= 0 -> no existe flujo uniforme (canal H o A).\n');
+else
+  printf(' 2) yn: flujo uniforme Sf = S0 con Manning, Q = (1/n) A Rh^(2/3) S0^(1/2).\n');
+  printf('    yn = %.4f m (A = %.4f m2, Rh = %.4f m) -> %.4f = (1/%.4f)*%.4f*%.4f^(2/3)*%.5f^(1/2)\n', ...
+         yn, An, Rn, Q, n, An, Rn, S0);
+  printf('    yn %s yc -> canal %s\n', ifelse_str(yn > yc, '>', '<='), tipo);
+end
+if strcmp(CONTROL,'yn')
+  printf(' 3) Canal muy largo sin control: el flujo es uniforme, y = yn en todo el canal.\n');
+elseif esS && hctrl <= yc
+  printf(' 3) Canal S: el flujo uniforme es supercritico y el control esta AGUAS ARRIBA.\n');
+  printf('    El control de aguas abajo (%s) no supera yc: no puede influir hacia\n', ...
+         ifelse_str(strcmp(CONTROL,'caida'), 'caida libre', sprintf('lago %.3f m', hctrl)));
+  printf('    aguas arriba. El canal lleva yn = %.4f m hasta el final.\n', yn);
+elseif esS
+  printf(' 3) Canal S con lago alto (%.3f m > yc): se compara con CANTIDAD DE MOVIMIENTO.\n', hctrl);
+  printf('    Conjugado de yn (M(yn) = M(y2)): conj(yn) = %.4f m.\n', yconj_n);
+  if hctrl <= yconj_n
+    printf('    H_LAGO_B <= conj(yn): el lago no sostiene el resalto en el canal,\n');
+    printf('    el resalto se forma en el lago. En el canal y = yn.\n');
+  else
+    printf('    H_LAGO_B > conj(yn): el resalto entra al canal. Desde el lago se integra\n');
+    printf('    FGV dy/dx = (S0 - Sf)/(1 - Fr^2) hacia aguas arriba (rama subcritica,\n');
+    printf('    curva %s) hasta que y = conj(yn).\n', curva);
+    if ~isnan(xr)
+      printf('    Resalto en x = %.2f m: yn = %.4f -> %.4f m. Se conserva M, se pierde E:\n', xr, yn, yconj_n);
+      printf('    dE = %.4f - %.4f = %.4f m;  Pdis = gamma Q dE = %.2f kW\n', ...
+             Esp(yn,Q,b,m,g), Esp(yconj_n,Q,b,m,g), Esp(yn,Q,b,m,g) - Esp(yconj_n,Q,b,m,g), Pdis/1000);
+    else
+      printf('    En los %.0f m del canal no se llega a conj(yn): el resalto queda aguas arriba de x = 0.\n', L);
+    end
+  end
+else
+  printf(' 3) Canal %s: flujo subcritico, control AGUAS ABAJO (x = L = %.1f m).\n', ...
+         ifelse_str(esM, 'M', 'H/A'), L);
+  if hctrl <= yc*(1 + 1e-3)
+    printf('    %s -> en x = L el tirante es yc = %.4f m (seccion de control).\n', ...
+           ifelse_str(strcmp(CONTROL,'caida'), 'Caida libre', sprintf('H_LAGO_B = %.3f <= yc', hctrl)), yc);
+  else
+    printf('    H_LAGO_B = %.3f > yc -> la superficie empalma con el lago: y(L) = %.4f m.\n', hctrl, hctrl);
+  end
+  printf(' 4) Dentro del canal no se conserva E: se integra FGV dy/dx = (S0 - Sf)/(1 - Fr^2),\n');
+  printf('    Sf por Manning, desde x = L hacia aguas arriba. Curva %s.\n', curva);
+  if ~isnan(x_llega_yn)
+    printf('    Llega a yn (+-%.0f%%) a %.1f m del final; aguas arriba sigue uniforme.\n', 100*TOL_YN, x_llega_yn);
+  end
+  if ~isnan(y_ini), printf('    Tirante en x = 0: y = %.4f m.\n', y_ini); end
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 if true
   azul = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];

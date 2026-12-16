@@ -412,6 +412,73 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+k = 1;
+printf(' %d) Canal partido en %d tramo(s); en cada uno: yc (Fr = 1) y yn (Manning, Sf = S0).\n', k, N);
+for kk = 1:N
+  s = SG(kk);
+  if isinf(s.yn), printf('    tramo %d: yc = %.4f m, sin uniforme (H/A)\n', kk, s.yc);
+  else printf('    tramo %d: yc = %.4f m, yn = %.4f m -> %s\n', kk, s.yc, s.yn, ifelse_str(s.esS,'S (yn < yc)','M (yn > yc)')); end
+end
+k = k + 1;
+if Q_incog
+  printf(' %d) Q incognita: entrada desde el lago A sin perdidas -> se conserva la ENERGIA:\n', k);
+  printf('    H_LAGO_A = E(y en x = 0) = %.4f m.\n', H_LAGO_A);
+  if abs(Q - Qmax) < 1e-4*Qmax
+    printf('    El tramo 1 no impone un subcritico en la entrada: la entrada es CRITICA,\n');
+    printf('    H_LAGO_A = Ec = yc + v^2/2g -> Q = Qmax = %.4f m3/s.\n', Q);
+  else
+    printf('    El subcritico de aguas abajo llega a la entrada: se tantea Q hasta E(y0) = H_LAGO_A\n');
+    printf('    -> Q = %.4f m3/s (< Qmax = %.4f, entrada critica).\n', Q, Qmax);
+  end
+  k = k + 1;
+end
+if isnan(hctrl),      tctl = 'canal muy largo: en la salida se recupera yn';
+elseif isinf(hctrl),  tctl = sprintf('caida libre en x = %.1f m', Ltot);
+else                  tctl = sprintf('lago B con H = %.3f m en x = %.1f m', hctrl, Ltot); end
+printf(' %d) Control de aguas abajo: %s.\n', k, tctl);
+s = SG(end);
+if ~isnan(hctrl) && ~isinf(hctrl) && hctrl <= s.yc
+  printf('    H_LAGO_B <= yc del ultimo tramo (%.4f m): el lago no controla, la salida es libre/critica.\n', s.yc);
+end
+printf('    Se integra la rama SUBCRITICA de atras para adelante, tramo por tramo (FGV).\n');
+k = k + 1;
+if N > 1
+  printf(' %d) En cada junta se conserva la ENERGIA (E1 = E2 + dz, sin perdida local):\n', k);
+  for j = 1:N-1
+    printf('    x = %.2f: E minima para pasar = %.4f m. %s\n', J(j).x, J(j).Emin, W.jnota{j});
+    printf('      y: %.4f (%s) -> %.4f m\n', W.yu(j), W.estu{j}, W.yd(j));
+  end
+  k = k + 1;
+end
+if ~isempty(a_cmp)
+  printf(' %d) Compuerta en x = 0 (a = %.4f m): %s.\n', k, a_cmp, ifelse_str(libre_c,'libre','ahogada'));
+  printf('    Aguas arriba-vena: se conserva E -> y1 = %.4f m; F = gamma (M1 - M2) = %.0f N\n', y1_c, F_c);
+  printf('    (en la compuerta NO se conserva M porque actua la fuerza).\n');
+  k = k + 1;
+end
+printf(' %d) Marcha con el flujo desde x = 0 (%s). Donde un supercritico se encuentra con\n', k, ...
+       ifelse_str(strcmp(W.est0,'sub'),'entra subcritico','entra critico/supercritico'));
+printf('    la rama subcritica de atras, hay RESALTO donde M(sup) = M(sub): se conserva la\n');
+printf('    cantidad de movimiento y se pierde energia (Pdis = gamma Q dE).\n');
+if isempty(W.jump)
+  printf('    No hubo resalto en el canal.\n');
+else
+  for r = 1:rows(W.jump)
+    printf('    Resalto en x = %.2f m: %.4f -> %.4f m, Pdis = %.2f kW.\n', W.jump(r,1), W.jump(r,2), W.jump(r,3), W.jump(r,4)/1000);
+  end
+end
+printf('    Resultado: y(0) = %.4f m -> y(%.1f) = %.4f m.\n', y_ent, Ltot, W.pz{end}(end,2));
+if ~isnan(hLB_xr)
+  k = k + 1;
+  printf(' %d) X_RESALTO: se tantea H_LAGO_B hasta que el resalto quede en x = %.1f m -> H_LAGO_B = %.4f m.\n', ...
+         k, X_RESALTO, hLB_xr);
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 if true
   azul = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];

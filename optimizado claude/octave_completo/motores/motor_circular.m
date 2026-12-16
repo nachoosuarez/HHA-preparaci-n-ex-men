@@ -191,6 +191,44 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+printf(' 1) Geometria circular: A, B, P, Rh en funcion del angulo theta con y = d/2 (1 - cos(theta/2)).\n');
+printf('    Seccion llena (Manning, Rh = d/4): Q_ll = %.4f m3/s. Q/Q_ll = %.3f.\n', Qll, Q/Qll);
+printf('    El maximo caudal en uniforme NO es a seccion llena: Qmax = %.4f m3/s en y/d = %.3f\n', Qnmx, ymx/d);
+printf('    (cerca de la clave P crece mas rapido que A y baja Rh).\n');
+[Ac] = geo(yc,d);
+printf(' 2) yc: Fr = 1 -> Q^2 B/(g A^3) = 1:  yc = %.4f m, Ec = %.4f + %.4f = %.4f m\n', ...
+       yc, yc, Q^2/(2*g*Ac^2), Ec);
+if isnan(yn1)
+  printf(' 3) yn: Q > Qmax -> no hay uniforme a superficie libre; en uniforme el tubo va EN CARGA.\n');
+else
+  [An_] = geo(yn1,d);
+  printf(' 3) yn: Manning Q = (1/n) A Rh^(2/3) S0^(1/2) con Q = %.4f -> yn = %.4f m (A = %.4f m2)\n', Q, yn1, An_);
+  if ~isnan(yn2), printf('    Q_ll < Q < Qmax: hay dos soluciones; se usa la menor (%.4f m).\n', yn1); end
+  printf('    yn %s yc -> colector %s\n', ifelse_str(yn > yc, '>', '<='), tipo);
+end
+printf(' 4) Control: %s.\n', nota);
+if strcmp(CONTROL,'caida')
+  if esM
+    printf('    Colector M (subcritico): la caida libre es seccion de control, y(L) = yc;\n');
+    printf('    se integra hacia AGUAS ARRIBA.\n');
+  else
+    printf('    Colector S (supercritico): el control esta aguas ARRIBA; la entrada pasa por yc\n');
+    printf('    y se integra hacia AGUAS ABAJO. La caida del final no influye.\n');
+  end
+else
+  printf('    Y_CTRL %s yc -> rama %s, se integra hacia aguas %s.\n', ifelse_str(Y_CTRL > yc, '>', '<='), ...
+         ifelse_str(Y_CTRL > yc, 'subcritica', 'supercritica'), ifelse_str(Y_CTRL > yc, 'arriba', 'abajo'));
+end
+printf(' 5) FGV: dy/dx = (S0 - Sf)/(1 - Fr^2), Sf por Manning. Curva %s:\n', curva);
+printf('    y(x=%.1f) = %.4f m -> y(x=%.1f) = %.4f m.\n', xp(1), yp(1), xp(end), yp(end));
+if ~isnan(x_carga), printf('    En x = %.1f m y llega a d: ahi deja de ser superficie libre (en carga).\n', x_carga); end
+if ~isnan(x_yc), printf('    En x = %.1f m la curva toca yc: cambio de control / resalto.\n', x_yc); end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 azul = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];  gris = [0.4 0.4 0.4];
 figure('name','FGV - colector circular');

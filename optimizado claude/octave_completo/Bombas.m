@@ -95,47 +95,47 @@
 clear; clc; close all;
 
 %% ============================ EDITAR ACA ================================
-NB     = 2;             % cantidad de bombas
-CONFIG = [];            % [] = lo decide el script | 'serie' | 'paralelo' (si la letra lo impone)
+NB     = 4;             % cantidad de bombas
+CONFIG = 'paralelo';            % [] = lo decide el script | 'serie' | 'paralelo' (si la letra lo impone)
 
 % --- curva(s) de catalogo: Q en m3/s, H en m, eta en %, NPSHr en m ---
 B = {};
-B{1}.Q     = [0 2.5 5 7.5 10 12.5 15]/1000;   % (dato en L/s -> /1000)
-B{1}.H     = [39 38 35 31 26 20 13];
-B{1}.eta   = [0 45 66 70 67 57 40];
-B{1}.NPSHr = [4.0 4.5 5.3 6.5 8.0 10.0 13.0];
+B{1}.Q     = [0 1.5 3 4.5 6 7.5 9 10.5]/1000;   % los datos de la tabla ya estan en m3/s si esta en L/s poner /1000 al final 
+B{1}.H     = [52 51 49 46 42 37 31 23];
+B{1}.eta   = [0 30 53 64 67 65 58 43];
+B{1}.NPSHr = [1.3 1.6 2.1 2.8 3.6 4.5 5.5 6.6];
 % B{2}.Q = [...]/1000;  B{2}.H = [...];  B{2}.eta = [...];  B{2}.NPSHr = [...];
 %   ^ SOLO si la bomba 2 es distinta (si no se carga, se copia la B{1})
 
 % --- punto 1 y succion ---
-z1    = -1;             % cota de la superficie libre o del manometro (m)
+z1    = -2;             % cota de la superficie libre o del manometro (m)
 p1    = [];             % [] = tanque/rio abierto | lectura del MANOMETRO de succion (kPa rel.)
 p1_tanque = 0;          % si p1 = []: presion sobre la superficie del tanque de succion (kPa rel.)
 SUCC_INDIV = false;     % true: en PARALELO cada bomba tiene SU succion (Ls, Ds, ks de abajo)
-Ls    = 2;              % largo de succion (m)
-Ds    = 0.100;          % diametro de succion (m)
-ks    = 1;              % suma de k localizadas en la succion
-eps_s = 0.05e-3;        % rugosidad absoluta succion (m)
+Ls    = 5;              % largo de succion (m)
+Ds    = 0.1;          % diametro de succion (m)
+ks    = 2;              % suma de k localizadas en la succion
+eps_s = 0.009/1000;        % rugosidad absoluta succion (m)
 
 % --- bomba(s) ---
-zB    = 0;              % cota del eje de la(s) bomba(s) (m) -> NPSH
+zB    = 1;              % cota del eje de la(s) bomba(s) (m) -> NPSH
 
 % --- punto 2 e impulsion ---
-z2    = 50;            % cota de la superficie libre / de la tobera (m)
-p2    = 0;              % presion RELATIVA en el punto 2 (kPa)
-Li    = 60;             % largo de impulsion (m)
-Di    = 0.075;          % diametro de impulsion (m)
+z2    = 8;            % cota de la superficie libre / de la tobera (m)
+p2    = 15*9.81;              % presion RELATIVA en el punto 2 (kPa) de m.c.a a KPa es *9.81
+Li    = 200;             % largo de impulsion (m)
+Di    = 0.1;          % diametro de impulsion (m)
 ki    = 3;              % suma de k localizadas en la impulsion
 kv    = 0;              % valvula (se suma a ki)
-eps_i = 0.05e-3;        % rugosidad absoluta impulsion (m)
-K_SAL = 1;              % llega a tanque: perdida de salida (0 si ki ya "incluye todas")
+eps_i = 0.009/1000;        % rugosidad absoluta impulsion (m)
+K_SAL = 1;              % si no hay tanque a la salida poner 1 suma el cinetico en ese punto
 D_TOBERA = [];          % [] = llega a un tanque | diametro de la tobera (m) -> chorro
 N_RAMAS  = 1;           % >1: la impulsion se abre en N ramas IGUALES al final
 Lr = [];  Dr = [];  kr = 0;  eps_r = 0.05e-3;   % datos de UNA rama (si N_RAMAS > 1)
 
 % --- preguntas extra (dejar [] si no las piden) ---
 Q_OBJETIVO = [];        % m3/s: caudal que se quiere lograr ...
-INCOGNITA  = 'kv';      % ... ajustando: 'kv' (valvula) | 'z2' (cota max) | 'z1' | 'p2' | 'p1'
+INCOGNITA  = [];      % ... ajustando: 'kv' (valvula) | 'z2' (cota max) | 'z1' | 'p2' | 'p1'
 V_MAX      = [];        % m/s en la caneria de salida -> Q_OBJETIVO = V_MAX*A
 KV_TABLA   = [];        % kv de las posiciones de valvula disponibles (con V_MAX)
 MANOMETROS = [];        % [pA pB] en kPa relativas, a la entrada/salida de la(s)
@@ -357,13 +357,67 @@ function R = por_bomba(R, P, B, CONFIG)
   if isempty(P.MANOMETROS)
     base = P.HATM_PV + R.I.HA - P.zB;
   else
-    vA = R.Q/(pi*P.D_MAN(1)^2/4);
+    if isempty(P.D_MAN), DA = P.Ds; else, DA = P.D_MAN(1); end   % sin D_MAN: manometro A en la succion
+    vA = R.Q/(pi*DA^2/4);
     base = P.HATM_PV + P.MANOMETROS(1)*1000/gam + vA^2/(2*P.g);
   end
   if strcmp(CONFIG, 'serie')
     R.NPSHd = base + [0 cumsum(R.Hk(1:end-1))];   % cada bomba recibe lo que gano la anterior
   else
     R.NPSHd = base - R.dSk;                        % con SUCC_INDIV cada una resta su succion
+  end
+end
+
+function imprimir_npshd(R, B, CONFIG, P)
+  % imprime la ecuacion de NPSHd con cada termino reemplazado (mismo calculo que por_bomba)
+  gam = P.rho*P.g;  I = R.I;  nb = numel(B);
+  printf(' CALCULO DEL NPSH DISPONIBLE (energia absoluta a la entrada de la bomba por encima de pv)\n');
+  if isempty(P.MANOMETROS)
+    printf('   NPSHd = (patm - pv)/gamma + (z1 - zB) + p1/gamma + v1^2/2g - dS\n');
+    printf('     (patm - pv)/gamma = %.3f m   presion atmosferica menos presion de vapor (en m.c.a.)\n', P.HATM_PV);
+    printf('     z1 - zB = %.2f - (%.2f) = %.3f m   nivel del punto 1 respecto al eje de la bomba (<0: bomba aspira)\n', ...
+           P.z1, P.zB, P.z1 - P.zB);
+    printf('     p1/gamma = %.3f m   (%s)\n', P.p1*1000/gam, ...
+           ifelse_str(strcmp(P.ORIGEN, 'manometro'), 'lectura del manometro de succion', 'presion sobre el tanque de succion, 0 si es abierto'));
+    printf('     v1^2/2g = %.4f m   (%s)\n', I.h1v, ...
+           ifelse_str(strcmp(P.ORIGEN, 'manometro'), 'velocidad en la caneria de succion', 'tanque: v1 = 0'));
+    if P.SUCC_INDIV
+      printf('     dS = succion propia de cada bomba (ver dS_k abajo)\n');
+    else
+      Re = I.vs*P.Ds/P.nu;
+      printf('     dS = (f Ls/Ds + ks) vs^2/2g = (%.4f*%.4g/%.4g + %.4g) * %.3f^2/(2*%.2f) = %.4f m\n', ...
+             I.fs, P.Ls, P.Ds, P.ks, I.vs, P.g, I.dS);
+      printf('          vs = Q/(pi Ds^2/4) = %.5f/(pi*%.4g^2/4) = %.3f m/s   Re = %.0f   f Colebrook con eps/D = %.2e\n', ...
+             R.Q, P.Ds, I.vs, Re, P.eps_s/P.Ds);
+      if strcmp(CONFIG, 'paralelo') && nb > 1
+        printf('          (paralelo: la succion es COMUN -> va con el Q TOTAL = %.3f L/s; el NPSHr con el Q de cada bomba)\n', R.Q*1000);
+      end
+    end
+    base = P.HATM_PV + (P.z1 - P.zB) + P.p1*1000/gam + I.h1v - I.dS;
+    printf('   NPSHd = %.3f + (%.3f) + %.3f + %.4f - %.4f = %.3f m\n', ...
+           P.HATM_PV, P.z1 - P.zB, P.p1*1000/gam, I.h1v, I.dS, base);
+  else
+    if isempty(P.D_MAN), DA = P.Ds; else, DA = P.D_MAN(1); end   % sin D_MAN: manometro A en la succion
+    vA = R.Q/(pi*DA^2/4);  pA = P.MANOMETROS(1)*1000/gam;
+    printf('   NPSHd = (patm - pv)/gamma + pA/gamma + vA^2/2g   (manometro A a la entrada, a la cota del eje)\n');
+    printf('     (patm - pv)/gamma = %.3f m;  pA/gamma = %.4g*1000/%.0f = %.3f m;  vA = %.3f m/s -> vA^2/2g = %.4f m\n', ...
+           P.HATM_PV, P.MANOMETROS(1), gam, pA, vA, vA^2/(2*P.g));
+    base = P.HATM_PV + pA + vA^2/(2*P.g);
+    printf('   NPSHd = %.3f + %.3f + %.4f = %.3f m\n', P.HATM_PV, pA, vA^2/(2*P.g), base);
+  end
+  if strcmp(CONFIG, 'serie') && nb > 1
+    printf('   serie: la bomba k recibe ademas la H de las anteriores -> NPSHd_k = NPSHd_1 + sum(H_1..H_k-1)\n');
+  end
+  for k = 1:nb
+    extra = '';
+    if strcmp(CONFIG, 'serie') && k > 1
+      extra = sprintf(' (= %.3f + %.3f)', base, sum(R.Hk(1:k-1)));
+    elseif R.dSk(k) > 0
+      extra = sprintf(' (= %.3f - dS_%d %.3f)', base, k, R.dSk(k));
+    end
+    printf('   Bomba %d: NPSHd = %.3f m%s  vs  NPSHr = %.3f m (curva, Q = %.3f L/s) -> %s\n', k, R.NPSHd(k), extra, ...
+           R.NPSHr(k), R.Qk(k)*1000, ifelse_str(R.NPSHd(k) < R.NPSHr(k), 'NPSHd < NPSHr: CAVITA', ...
+           sprintf('NPSHd >= NPSHr: no cavita (margen %.2f m)', R.NPSHd(k) - R.NPSHr(k))));
   end
 end
 
@@ -585,6 +639,44 @@ function imprimir_pf(R, B, CONFIG, P, conman)
   if ~conman
     printf('   succion  : vs = %.3f m/s  f = %.4f  perdida dS = %.3f m\n', I.vs, I.fs, I.dS);
     printf('   impulsion: vi = %.3f m/s  f = %.4f  perdida dI = %.3f m\n', I.vi, I.fi, I.dI);
+    if ~P.SUCC_INDIV
+      printf('\n   ECUACIONES DE LA INSTALACION\n');
+      printf('   Hm = H2 + dI + dR + h_salida - (H1 - dS)\n');
+      printf('   H1 = z1 + p1/(rho*g) + v1^2/(2*g)\n');
+      printf('   H2 = z2 + p2/(rho*g)\n');
+      printf('   dS = (ks + fs*Ls/Ds)*Q^2/(2*g*As^2)\n');
+      printf('   dI = (ki + kv + fi*Li/Di)*Q^2/(2*g*Ai^2)\n');
+      printf('   dH_total = dS + dI + dR + h_salida\n');
+      printf('\n   SIGNIFICADO Y DATOS DE LOS TERMINOS\n');
+      printf('   Hm: carga de la bomba; H1 y H2: carga en los puntos 1 y 2 (m).\n');
+      printf('   dS: perdida de succion; dI: perdida de impulsion (m).\n');
+      printf('   z1 = %.3f m; z2 = %.3f m; p1 = %.3f kPa; p2 = %.3f kPa (presiones manometricas).\n', P.z1, P.z2, P.p1, P.p2);
+      printf('   En las ecuaciones p/(rho*g), convertir kPa a Pa multiplicando por 1000.\n');
+      printf('   rho = %.1f kg/m3; g = %.3f m/s2; Q = %.5f m3/s.\n', P.rho, P.g, R.Q);
+      printf('   Ls = %.3f m; Ds = %.3f m; ks = %.3f (succion).\n', P.Ls, P.Ds, P.ks);
+      printf('   Li = %.3f m; Di = %.3f m; ki = %.3f; kv = %.3f (impulsion y valvula).\n', P.Li, P.Di, P.ki, P.kv);
+      printf('   As = pi*Ds^2/4 = %.6f m2; Ai = pi*Di^2/4 = %.6f m2.\n', pi*P.Ds^2/4, pi*P.Di^2/4);
+      printf('   fs, fi: factores de Darcy, calculados con Reynolds y Colebrook para cada Q.\n');
+      printf('   dR: perdida en ramas; h_salida: perdida de salida o carga de velocidad del chorro.\n');
+      printf('\n   DESARROLLO PARA EL CAUDAL DE ESTA CORRIDA\n');
+      printf('   dS(Q) = (ks + fs*Ls/Ds)*Q^2/(2*g*As^2)\n');
+      printf('         = (%.4g + fs*%.4g/%.4g)*Q^2/(2*%.4g*%.6g^2)\n', P.ks, P.Ls, P.Ds, P.g, pi*P.Ds^2/4);
+      printf('   dI(Q) = (ki + kv + fi*Li/Di)*Q^2/(2*g*Ai^2)\n');
+      printf('         = (%.4g + %.4g + fi*%.4g/%.4g)*Q^2/(2*%.4g*%.6g^2)\n', P.ki, P.kv, P.Li, P.Di, P.g, pi*P.Di^2/4);
+      printf('   En Q = %.5f m3/s: fs = %.5f, fi = %.5f, dS = %.4f m, dI = %.4f m.\n', R.Q, I.fs, I.fi, I.dS, I.dI);
+      if strcmp(P.DESCARGA, 'tanque')
+        printf('   Salida al tanque: dSalida = K_SAL*vi^2/(2*g) = %.4g*%.4g^2/(2*%.4g) = %.4f m.\n', P.K_SAL, I.vi, P.g, I.hsal);
+      end
+      if P.N_RAMAS > 1
+        printf('   Ramas iguales: dR = (kr + fr*Lr/Dr)*(Q/N_RAMAS)^2/(2*g*Ar^2) = %.4f m.\n', I.dR);
+      end
+      if strcmp(P.DESCARGA, 'chorro')
+        printf('   Chorro: h_salida = vt^2/(2*g) = %.4f m.\n', I.hsal);
+      end
+      printf('   Perdida total = dS + dI + dR + dSalida = %.4f m.\n', I.dS + I.dI + I.dR + I.hsal);
+      printf('   H1 = %.4f m; H2 = %.4f m; Hm = %.4f m.\n\n', ...
+             P.z1 + P.p1*1000/(P.rho*P.g) + I.h1v, P.z2 + P.p2*1000/(P.rho*P.g), I.Hm);
+    end
     if P.N_RAMAS > 1
       printf('   %d ramas  : Q/rama = %.3f L/s  vr = %.3f m/s  f = %.4f  perdida dR = %.3f m\n', ...
              P.N_RAMAS, R.Q/P.N_RAMAS*1000, I.vr, I.fr, I.dR);
@@ -640,6 +732,29 @@ function imprimir_pf(R, B, CONFIG, P, conman)
                       sprintf('no (margen %.2f m)', R.NPSHd(k) - R.NPSHr(k))));
   end
   printf('   POTENCIA TOTAL CONSUMIDA = %.2f kW\n', sum(R.Pk)/1000);
+  % --- desarrollo del calculo de potencia ---
+  gamP = P.rho*P.g;
+  printf(' CALCULO DE POTENCIA   P = gamma*Q*H/eta   (gamma = rho*g = %.0f*%.2f = %.0f N/m3; Q m3/s; H m; eta en tanto por 1)\n', ...
+         P.rho, P.g, gamP);
+  for k = 1:numel(B)
+    printf('   Bomba %d: P = %.0f * %.5f * %.2f / %.3f = %.0f W = %.2f kW   (Q, H de ESA bomba; eta de su curva a Q = %.3f L/s)\n', ...
+           k, gamP, R.Qk(k), R.Hk(k), R.etak(k)/100, R.Pk(k), R.Pk(k)/1000, R.Qk(k)*1000);
+  end
+  Putil = gamP*R.Q*R.H;  Ptot = sum(R.Pk);
+  if numel(B) > 1
+    printf('   Sistema: P consumida = suma de las bombas = %s%.2f = %.2f kW\n', ...
+           sprintf('%.2f + ', R.Pk(1:end-1)/1000), R.Pk(end)/1000, Ptot/1000);
+    printf('            (%s)\n', ifelse_str(strcmp(CONFIG, 'serie'), ...
+           'serie: mismo Q en todas, las H se suman', 'paralelo: misma H en todas, los Q se suman'));
+  else
+    printf('   Sistema: P consumida = la de la bomba = %.2f kW\n', Ptot/1000);
+  end
+  printf('   Sistema: P util (hidraulica) = gamma*Q*H = %.0f * %.5f * %.2f = %.0f W = %.2f kW\n', ...
+         gamP, R.Q, R.H, Putil, Putil/1000);
+  printf('   Sistema: eta global = P util / P consumida = %.2f / %.2f = %.1f %%\n', ...
+         Putil/1000, Ptot/1000, 100*Putil/Ptot);
+  % --- desarrollo del NPSH disponible ---
+  imprimir_npshd(R, B, CONFIG, P);
   if ~isempty(R.aviso), printf('   AVISO: %s\n', R.aviso); end
 end
 
@@ -792,6 +907,95 @@ end
 printf('===============================================================\n\n');
 
 
+%% ======================= JUSTIFICACION (como se hizo) ====================
+% Solo explica con los numeros de esta corrida: no cambia ningun resultado.
+printf('==================== JUSTIFICACION ============================\n');
+kj = 0;
+kj++; printf(' %d) Configuracion: %s  (%s).\n', kj, txtc.(CONFIG), q0);
+if isempty(MANOMETROS)
+  Ij = instalacion(0, P);
+  kj++; printf(' %d) Curva de la INSTALACION: energia entre 1 y 2 con perdidas:\n', kj);
+  printf('    Hm(Q) = (z2 + p2/gam) - (z1 + p1/gam%s) + dS(Q) + dI(Q)%s + salida\n', ...
+         ifelse_str(strcmp(ORIGEN,'manometro'), ' + vs^2/2g', ''), ifelse_str(N_RAMAS > 1, ' + dR(Q)', ''));
+  printf('    Hest = %.2f m (a Q = 0); las perdidas crecen ~Q^2 (Darcy-Colebrook, f se recalcula con Re).\n', Ij.Hest);
+  printf('    Punto 1 = %s; punto 2 = %s.\n', ifelse_str(strcmp(ORIGEN,'tanque'), ...
+         'superficie del tanque (v1 = 0)', 'manometro en la succion (v1 = vs)'), ...
+         ifelse_str(strcmp(DESCARGA,'tanque'), sprintf('tanque de llegada (+K_SAL v^2/2g, K_SAL = %g)', K_SAL), ...
+                    'chorro libre por la tobera (+vt^2/2g)'));
+  kj++;
+  switch CONFIG
+    case 'sola'
+      printf(' %d) Curva de la bomba: H(Q) de la tabla, interpolada.\n', kj);
+    case 'serie'
+      printf(' %d) Serie: el MISMO Q pasa por todas -> H_conjunto(Q) = suma de las H(Q) de cada bomba.\n', kj);
+    case 'paralelo'
+      printf(' %d) Paralelo: todas dan la MISMA H -> Q_conjunto(H) = suma de los Q(H) de cada bomba%s.\n', kj, ...
+             ifelse_str(SUCC_INDIV, ' (cada una descuenta su propia perdida de succion)', ''));
+  end
+  if R.ok
+    kj++; printf(' %d) Punto de funcionamiento = corte H_conjunto(Q) = Hm(Q):\n', kj);
+    printf('    Q = %.3f L/s, H = %.2f m  (Hest %.2f + perdidas %.2f).\n', R.Q*1000, R.H, R.I.Hest, R.I.Hm - R.I.Hest);
+    if nb > 1
+      printf('    Por bomba: %s\n', strjoin(arrayfun(@(k) sprintf('B%d Q = %.3f L/s, H = %.2f m', k, R.Qk(k)*1000, R.Hk(k)), ...
+             1:nb, 'UniformOutput', false), ';  '));
+    end
+  else
+    kj++; printf(' %d) No hay corte: %s\n', kj, R.aviso);
+  end
+else
+  kj++; printf(' %d) MANOMETROS: H de la bomba medida directo, H = (pB - pA)/gam%s;\n', kj, ...
+               ifelse_str(numel(D_MAN) == 2, ' + (vB^2 - vA^2)/2g', ''));
+  printf('    con esa H se entra a la curva H(Q) y sale Q = %.3f L/s (no hace falta la instalacion).\n', R.Q*1000);
+end
+if R.ok
+  kj++; printf(' %d) Potencia: P = gam Q H / eta de cada bomba con SU Q y SU H; eta de su curva.\n', kj);
+  printf('    P total = %.2f kW (suma de las bombas, vale en serie y en paralelo).\n', sum(R.Pk)/1000);
+  if isempty(MANOMETROS)
+    kj++; printf(' %d) Cavitacion: NPSHd = (patm-pv)/gam + HA - zB = %.2f + (%.3f) - %.2f',  kj, HATM_PV, R.I.HA, zB);
+  else
+    kj++; printf(' %d) Cavitacion: NPSHd = (patm-pv)/gam + pA/gam + vA^2/2g (manometro A a la cota del eje)%s', kj, ...
+                 ifelse_str(isempty(D_MAN), ', vA con Ds', ''));
+  end
+  if strcmp(CONFIG, 'serie')
+    printf(' (bomba 1; las siguientes suman la H de las anteriores)\n');
+  elseif strcmp(CONFIG, 'paralelo')
+    printf(' (succion %s)\n', ifelse_str(SUCC_INDIV, 'propia de cada bomba', 'comun con el Q TOTAL'));
+  else
+    printf('\n');
+  end
+  printf('    NPSHr de la curva al Q de cada bomba. Cavita si NPSHd < NPSHr: %s.\n', ...
+         ifelse_str(any(R.NPSHd < R.NPSHr), 'SI CAVITA alguna', 'ninguna cavita'));
+end
+if ~isempty(MAN_IMP)
+  kj++; printf(' %d) Manometro en la impulsion: HA + H_bomba(Q) = z + p/gam + vi^2/2g -> Q = %.3f L/s;\n', kj, Q_man*1000);
+  printf('    con ese Q se ajusta %s para que la instalacion pase por el mismo punto.\n', INCOGNITA);
+end
+if ~isempty(V_MAX)
+  kj++; printf(' %d) V_MAX: Q_max = V_MAX A = %.2f*%.4e = %.3f L/s en la caneria de salida.\n', kj, V_MAX, A_sal, V_MAX*A_sal*1000);
+end
+if hay_obj
+  kj++; printf(' %d) Q objetivo %.3f L/s: la bomba da H = %.2f m y la instalacion pide Hm = %.2f m;\n', ...
+               kj, Q_OBJETIVO*1000, Hreq, I0.Hm);
+  printf('    la diferencia %.3f m se absorbe con %s = %.3f', Hreq - I0.Hm, INCOGNITA, val_obj);
+  switch INCOGNITA
+    case 'kv', printf(' (kv extra = diferencia/(vi^2/2g), vi = %.3f m/s)\n', I0.vi);
+    case {'z2','z1'}, printf(' m (la diferencia es directamente desnivel)\n');
+    otherwise, printf(' kPa (diferencia x gam)\n');
+  end
+end
+if ~isempty(LIMITE_CAV)
+  kj++; printf(' %d) Limite de cavitacion: se mueve %s hasta NPSHd = NPSHr (Q %s).\n', kj, LIMITE_CAV, ...
+               ifelse_str(LIM_Q_FIJO, 'fijo', 'recalculado en cada paso'));
+end
+if ~isempty(Q_EVAL) && isempty(MANOMETROS)
+  kj++; printf(' %d) Q_EVAL = %.3f L/s: perdidas y NPSH evaluados en ese caudal, fuera del punto de funcionamiento.\n', kj, Q_EVAL*1000);
+end
+if numel(T_AGUA) > 1
+  kj++; printf(' %d) Temperatura: solo cambia (patm - pv)/gam -> NPSHd se corre lo mismo que ese termino.\n', kj);
+end
+printf('===============================================================\n\n');
+
+
 %% =============================== GRAFICO ================================
 azul = [0 0.30 0.75]; rojo = [0.85 0 0]; verde = [0 0.55 0]; gris = [0.4 0.4 0.4];
 figure('name', 'Bombas - punto de funcionamiento');
@@ -833,6 +1037,8 @@ if isempty(MANOMETROS)
     hl(end+1) = plot(Qg*1000, hm2, '--', 'color', rojo, 'linewidth', 1.5);
     tl{end+1} = sprintf('instalacion con %s = %.2f', INCOGNITA, val_obj);
     plot(R2.Q*1000, R2.H, 'kd', 'markerfacecolor', 'w', 'markersize', 7);
+    text(R2.Q*1000, R2.H, sprintf('  Q obj = %.2f L/s\n  H = %.2f m', R2.Q*1000, R2.H), ...
+         'fontsize', 8, 'verticalalignment', 'bottom');
   end
 elseif R.ok
   hl(end+1) = plot([0 qmax_g*1000], [R.H R.H], '-', 'color', rojo, 'linewidth', 1.5);
@@ -874,7 +1080,15 @@ end
 if R.ok
   plot(R.Qk*1000, R.etak, 'ks', 'markerfacecolor', 'k');
   for k = 1:nb
-    text(R.Qk(k)*1000, R.etak(k), sprintf('  %.1f %%', R.etak(k)), 'fontsize', 8);
+    text(R.Qk(k)*1000, R.etak(k), sprintf('  %.1f %%', R.etak(k)), 'fontsize', 8, ...
+         'verticalalignment', ifelse_str(hay_obj && R2.ok, 'top', 'middle'));
+  end
+end
+if hay_obj && R2.ok
+  plot(R2.Qk*1000, R2.etak, 'kd', 'markerfacecolor', 'w', 'markersize', 7);
+  for k = 1:nb
+    text(R2.Qk(k)*1000, R2.etak(k), sprintf('  %.1f %% (Q obj)', R2.etak(k)), ...
+         'fontsize', 8, 'verticalalignment', 'bottom');
   end
 end
 xlabel('Q por bomba (L/s)'); ylabel('\eta (%)'); title('Rendimiento');
@@ -885,21 +1099,146 @@ for k = 1:nbg
   qk = linspace(min(B{k}.Q), max(B{k}.Q), 100);
   plot(qk*1000, NPSHrb(B{k}, qk), '-', 'color', rojo, 'linewidth', 1.5);
 end
-if isempty(MANOMETROS) && ~strcmp(CONFIG, 'paralelo')
-  qn = linspace(min(B{1}.Q), max(B{1}.Q), 100);
+Q_CAV = [];  TXT_CAV = {};   % cruces NPSHd = NPSHr (bomba 1) -> se marcan y se imprimen
+% en paralelo (bombas iguales) cada bomba lleva q y la succion comun Q = nb*q;
+% con bombas distintas el reparto depende de H y no hay una sola curva por bomba
+hay_curva_nd = isempty(MANOMETROS) && (~strcmp(CONFIG, 'paralelo') || iguales);
+if strcmp(CONFIG, 'paralelo'), mQ = nb; else, mQ = 1; end
+if hay_curva_nd
+  qn = linspace(min(B{1}.Q), max(B{1}.Q), 200);
   qn(qn <= 0) = 1e-7;
-  nd = arrayfun(@(q) HATM_PV + instalacion(q, P).HA - zB, qn);
-  plot(qn*1000, nd, '-', 'color', verde, 'linewidth', 1.5);
+  % curva de NPSHd de la instalacion dada; si la incognita mueve la succion
+  % (z1 o p1), tambien la de la instalacion corregida (punteada)
+  casos_n = {P};  estilo_n = {'-'};  nombre_n = {''};
+  if hay_obj && R2.ok && any(strcmp(INCOGNITA, {'z1', 'p1'}))
+    casos_n{end+1} = P2;  estilo_n{end+1} = '--';
+    nombre_n{end+1} = sprintf(' (con %s = %.2f)', INCOGNITA, val_obj);
+  end
+  for j = 1:numel(casos_n)
+    Pn  = casos_n{j};
+    fnd = @(q) Pn.HATM_PV + instalacion(mQ*q, Pn).HA - Pn.zB - dS_bomba(B{1}, q);
+    nd  = arrayfun(fnd, qn);
+    plot(qn*1000, nd, estilo_n{j}, 'color', verde, 'linewidth', 1.5);
+    % cruce: donde NPSHd - NPSHr cambia de signo, refinado con fzero
+    dif = nd - NPSHrb(B{1}, qn);
+    ic  = find(sign(dif(1:end-1)) ~= sign(dif(2:end)));
+    for i = ic
+      qx = fzero(@(q) fnd(q) - NPSHrb(B{1}, q), [qn(i) qn(i+1)]);
+      if any(abs(Q_CAV - qx) < 1e-6), continue; end      % mismo cruce en dos tramos
+      nx = NPSHrb(B{1}, qx);
+      if dif(i) > 0, lado = 'Q MAX sin cavitar'; else, lado = 'Q MIN sin cavitar'; end
+      Q_CAV(end+1) = qx;
+      TXT_CAV{end+1} = sprintf('%s%s: Q = %.3f L/s, NPSHd = NPSHr = %.3f m', ...
+                               lado, nombre_n{j}, qx*1000, nx);
+      plot([qx qx]*1000, [0 nx], ':', 'color', 'k', 'linewidth', 1);
+      plot(qx*1000, nx, 'kp', 'markerfacecolor', 'y', 'markersize', 11);
+      text(qx*1000, nx, {['  ' lado], sprintf('  Q = %.2f L/s', qx*1000), ...
+                         sprintf('  NPSH = %.2f m', nx)}, ...
+           'fontsize', 8, 'verticalalignment', 'top');
+    end
+  end
 end
 if R.ok
   plot(R.Qk*1000, R.NPSHr, 'o', 'color', rojo, 'markerfacecolor', rojo);
   plot(R.Qk*1000, R.NPSHd, 's', 'color', verde, 'markerfacecolor', verde);
 end
+% valores en el punto que se reporta (el del Q objetivo si lo hay)
+if hay_obj && R2.ok, Rn = R2; elseif R.ok, Rn = R; else, Rn = []; end
+if ~isempty(Rn)
+  if hay_obj && R2.ok
+    plot(Rn.Qk*1000, Rn.NPSHr, 'o', 'color', rojo, 'markerfacecolor', 'w', 'markersize', 7);
+    plot(Rn.Qk*1000, Rn.NPSHd, 's', 'color', verde, 'markerfacecolor', 'w', 'markersize', 7);
+  end
+  for k = 1:nb
+    % la etiqueta del valor mayor va arriba y la del menor abajo (no se pisan)
+    if Rn.NPSHd(k) >= Rn.NPSHr(k), vd = 'bottom'; vr = 'top'; else, vd = 'top'; vr = 'bottom'; end
+    text(Rn.Qk(k)*1000, Rn.NPSHr(k), sprintf('NPSHr = %.2f  ', Rn.NPSHr(k)), ...
+         'fontsize', 8, 'horizontalalignment', 'right', 'verticalalignment', vr, 'color', rojo);
+    text(Rn.Qk(k)*1000, Rn.NPSHd(k), sprintf('NPSHd = %.2f  ', Rn.NPSHd(k)), ...
+         'fontsize', 8, 'horizontalalignment', 'right', 'verticalalignment', vd, 'color', verde);
+  end
+end
 xlabel('Q por bomba (L/s)'); ylabel('NPSH (m)');
 title('NPSH: requerido (rojo) vs disponible (verde)');
 yl = ylim; ylim([0 yl(2)]);
+if ~isempty(TXT_CAV)
+  printf('---------------------------------------------------------------\n');
+  printf(' CRUCE NPSHd = NPSHr (marcado con estrella en el grafico NPSH-Q, bomba 1):\n');
+  for i = 1:numel(TXT_CAV), printf('   %s\n', TXT_CAV{i}); end
+  printf('===============================================================\n');
+elseif hay_curva_nd
+  printf(' NPSHd y NPSHr no se cruzan dentro de la tabla de la bomba (%.1f a %.1f L/s).\n', ...
+         min(B{1}.Q)*1000, max(B{1}.Q)*1000);
+end
 
 if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r150'); end
+
+% Figura de ecuaciones para instalaciones con succion comun.
+% Se mantiene el grafico de curvas como figura independiente.
+if isempty(MANOMETROS) && isempty(MAN_IMP) && ~SUCC_INDIV
+  puntos_ec = {R};
+  parametros_ec = {P};
+  titulos_ec = {'Punto de funcionamiento'};
+  if hay_obj && R2.ok
+    puntos_ec{end+1} = R2;
+    parametros_ec{end+1} = P2;
+    titulos_ec{end+1} = sprintf('Caudal objetivo: %s = %.3f', INCOGNITA, val_obj);
+  end
+  for j_ec = 1:numel(puntos_ec)
+    re = puntos_ec{j_ec};
+    pe = parametros_ec{j_ec};
+    if ~re.ok, continue; end
+    ie = re.I;
+    figure('name', ['Ecuaciones de perdidas - ' titulos_ec{j_ec}], ...
+           'numbertitle', 'off', 'color', 'white', 'position', [100 80 1000 780]);
+    axes('position', [0.04 0.04 0.92 0.92]);
+    axis([0 1 0 1]); axis off;
+    text(0.02, 0.96, 'ECUACIONES DE LA INSTALACION', 'fontsize', 17, 'fontweight', 'bold');
+    text(0.02, 0.91, titulos_ec{j_ec}, 'fontsize', 11);
+    if strcmp(pe.ORIGEN, 'tanque') && strcmp(pe.DESCARGA, 'tanque') && pe.N_RAMAS == 1 && pe.K_SAL == 0 && pe.kv == 0 && pe.p1 == 0
+      text(0.03, 0.84, 'H_m = H_{Ti} + \DeltaH_i - (H_{Ts} - \DeltaH_s)', 'fontsize', 17);
+      text(0.03, 0.77, 'H_{Ti} = z_2 + p_2/(\rhog)          H_{Ts} = z_1', 'fontsize', 15);
+      text(0.03, 0.68, '\DeltaH_s = (k_s + f_s L_s/D_s)', 'fontsize', 17);
+      text(0.48, 0.68, '\cdot', 'fontsize', 17);
+      text(0.57, 0.71, 'Q^2', 'fontsize', 15);
+      line([0.55 0.68], [0.68 0.68], 'color', 'k');
+      text(0.55, 0.64, '2g A_s^2', 'fontsize', 14);
+      text(0.03, 0.56, '\DeltaH_i = (k_i + f_i L_i/D_i)', 'fontsize', 17);
+      text(0.48, 0.56, '\cdot', 'fontsize', 17);
+      text(0.57, 0.59, 'Q^2', 'fontsize', 15);
+      line([0.55 0.68], [0.56 0.56], 'color', 'k');
+      text(0.55, 0.52, '2g A_i^2', 'fontsize', 14);
+      text(0.03, 0.46, 'TERMINOS DE LA ECUACION', 'fontsize', 12, 'fontweight', 'bold');
+      text(0.03, 0.41, sprintf('H_{Ts}: carga en tanque de succion = z1 = %.2f m (superficie libre).', pe.z1), 'fontsize', 10);
+      text(0.03, 0.36, sprintf('H_{Ti}: carga en tanque de impulsion = z2 + p2/(rho*g) = %.3f m.', pe.z2 + pe.p2*1000/(pe.rho*pe.g)), 'fontsize', 10);
+      text(0.03, 0.31, sprintf('Succion: Ls = %g m; Ds = %g m; ks = %g; fs = %.5f.', pe.Ls, pe.Ds, pe.ks, ie.fs), 'fontsize', 10);
+      text(0.03, 0.26, sprintf('Impulsion: Li = %g m; Di = %g m; ki = %g; fi = %.5f.', pe.Li, pe.Di, pe.ki, ie.fi), 'fontsize', 10);
+      text(0.03, 0.21, sprintf('As = pi Ds^2/4 = %.5f m2; Ai = pi Di^2/4 = %.5f m2.', pi*pe.Ds^2/4, pi*pe.Di^2/4), 'fontsize', 10);
+      text(0.03, 0.16, sprintf('Para Q = %.5f m3/s: perdida succion = %.3f m; impulsion = %.3f m.', re.Q, ie.dS, ie.dI), 'fontsize', 10);
+      text(0.03, 0.11, sprintf('Hm = %.3f m.  fs y fi se recalculan para cada Q con Colebrook.', ie.Hm), 'fontsize', 10);
+      text(0.03, 0.06, 'Q: caudal; L: largo; D: diametro; k: perdida localizada; f: factor de Darcy.', 'fontsize', 10);
+      text(0.03, 0.02, 'p2 en Pa en la formula (en el script se ingresa en kPa); rho: densidad; g: gravedad.', 'fontsize', 10);
+    else
+    text(0.03, 0.83, 'H_m = H_2 + \DeltaH_i + \DeltaH_r + h_{sal} - (H_1 - \DeltaH_s)', 'fontsize', 17);
+    text(0.03, 0.75, 'H_1 = z_1 + p_1/(\rhog) + v_1^2/(2g)       H_2 = z_2 + p_2/(\rhog)', 'fontsize', 15);
+    text(0.03, 0.65, '\DeltaH_s = (k_s + f_s L_s/D_s)', 'fontsize', 18);
+    text(0.56, 0.68, 'Q^2', 'fontsize', 16);
+    line([0.54 0.68], [0.65 0.65], 'color', 'k');
+    text(0.54, 0.61, '2g A_s^2', 'fontsize', 15);
+    text(0.03, 0.52, '\DeltaH_i = (k_i + k_v + f_i L_i/D_i)', 'fontsize', 18);
+    text(0.65, 0.55, 'Q^2', 'fontsize', 16);
+    line([0.63 0.77], [0.52 0.52], 'color', 'k');
+    text(0.63, 0.48, '2g A_i^2', 'fontsize', 15);
+    text(0.03, 0.41, 'A_s = \pi D_s^2/4        A_i = \pi D_i^2/4', 'fontsize', 14);
+    text(0.03, 0.34, sprintf('Succion: Ls = %.3g m, Ds = %.3g m, ks = %.3g, fs = %.5f', pe.Ls, pe.Ds, pe.ks, ie.fs), 'fontsize', 11);
+    text(0.03, 0.29, sprintf('Impulsion: Li = %.3g m, Di = %.3g m, ki = %.3g, kv = %.3g, fi = %.5f', pe.Li, pe.Di, pe.ki, pe.kv, ie.fi), 'fontsize', 11);
+    text(0.03, 0.24, sprintf('Q = %.5f m3/s; perdida en succion = %.3f m; impulsion = %.3f m', re.Q, ie.dS, ie.dI), 'fontsize', 11);
+    text(0.03, 0.19, sprintf('Ramas = %.3f m; salida o chorro = %.3f m; carga de bomba = %.3f m', ie.dR, ie.hsal, ie.Hm), 'fontsize', 11);
+    text(0.03, 0.12, 'fs y fi son factores de Darcy y se recalculan para cada caudal.', 'fontsize', 10);
+    text(0.03, 0.07, 'Presiones en las ecuaciones: Pa; las entradas p1 y p2 se cargan en kPa.', 'fontsize', 10);
+    end
+  end
+end
 
 
 %% =========================== CALCULOS SUELTOS ===========================
