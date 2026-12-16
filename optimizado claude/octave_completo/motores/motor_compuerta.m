@@ -404,7 +404,7 @@ for panel = 1:2
     rot_punto(xr, yr2, sprintf('resalto x = %.1f', xr), rojo, 'left');
   end
   if panel == 2
-    text(0, ytop*0.97, sprintf('  a = %.3f', a), 'verticalalignment', 'top');
+    rot_linea(0, a, sprintf('compuerta a = %.3f', a), [0 0 0]);
     xlabel('x (m)   [compuerta en x = 0, aguas abajo positivo]');
     title('Detalle: compuerta y resalto');
   else
@@ -413,6 +413,7 @@ for panel = 1:2
   end
   ylabel('tirante y (m)');
   xlim([x1p x2p]); ylim([0 ytop]);
+  leyenda_cotas();                              % rotulos en tabla al costado
 end
 if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
 

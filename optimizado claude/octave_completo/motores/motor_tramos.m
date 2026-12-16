@@ -518,7 +518,8 @@ if true
     s = SG(k);  xm = s.x0 + 0.5*(s.x1 - s.x0);  zm = zs(k) - s.S0*(xm - s.x0);
     rot_linea(s.x1 - 0.02*(s.x1 - s.x0), zm + s.yc - s.S0*(0.48*(s.x1 - s.x0)), sprintf('yc%d = %.3f', k, s.yc), rojo);
     if ~isinf(s.yn), rot_linea(s.x0 + 0.10*(s.x1 - s.x0), zs(k) + s.yn - s.S0*0.10*(s.x1 - s.x0), sprintf('yn%d = %.3f', k, s.yn), verde, 'left'); end
-    rot_punto(xm, 0.02*ytop + min(zs(k), ze(k)), sprintf('tramo %d', k), [0 0 0]);
+    text(xm, 0.02*ytop + min(zs(k), ze(k)), sprintf('tramo %d', k), 'horizontalalignment', 'center', ...
+         'verticalalignment', 'bottom', 'fontsize', 8);
   end
   XY = zeros(0,3);                              % todos los puntos del perfil [x y tramo]
   for p = 1:numel(W.pz), XY = [XY; W.pz{p} W.seg(p)*ones(rows(W.pz{p}),1)]; end
@@ -554,6 +555,7 @@ if true
   xlabel('x (m)');  ylabel('cota (m)   fondo negro, superficie azul');
   title(sprintf('Q=%.3f   yc (rojo)  yn (verde)  resalto (rojo grueso)', Q));
   xlim([-0.03*Ltot-1 1.03*Ltot+1]);  ylim([0 1.25*ytop]);
+  leyenda_cotas();                              % rotulos en tabla al costado
   if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
 end
 

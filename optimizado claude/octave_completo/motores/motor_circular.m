@@ -265,6 +265,7 @@ cota_y(x1p, 0, yp(end), lab1, azul, ld1);
 if ~isnan(x_carga), rot_punto(x_carga, d, sprintf('entra en carga x = %.1f', x_carga), rojo); end
 if ~isnan(x_yc),    rot_punto(x_yc, yc, sprintf('llega a yc x = %.1f', x_yc), rojo); end
 xlim([-0.04*L 1.04*L]);  ylim([0 1.15*d]);
+leyenda_cotas();                                % rotulos en tabla al costado
 xlabel('x (m)   [entrada x = 0, salida x = L]');  ylabel('tirante y (m)');
 title(sprintf('Curva %s   yc=%.3f (rojo)  yn=%.3f (verde)  d=%.2f', curva, yc, yn1, d));
 

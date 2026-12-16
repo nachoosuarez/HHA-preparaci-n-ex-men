@@ -232,6 +232,7 @@ if true
   ylabel('tirante y (m)');
   title(sprintf('Q=%.2f  yc=%.3f (rojo)  yn=%.3f (verde)  %s', Q, yc, yn, curva));
   xlim([xa - 0.04*(L - xa) L*1.03+1]); ylim([0 ytop]);
+  leyenda_cotas();                              % rotulos en tabla al costado
   if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
 end
 
