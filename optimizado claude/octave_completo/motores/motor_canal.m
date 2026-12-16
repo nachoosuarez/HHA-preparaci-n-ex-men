@@ -199,7 +199,7 @@ if true
       xs = [xa; xp];  ys = [yn; yp];
     end
   end
-  ytop = 1.2*max([ys(:); yc; yn(~isinf(yn))]);
+  ytop = 1.3*max([ys(:); yc; yn(~isinf(yn))]);
   figure('name','Perfil FGV - canal sin compuerta'); hold on; grid on; box on;
   plot(xs, ys, '-', 'color', azul, 'linewidth', 2);
   plot([xa L], [yc yc], '--', 'color', rojo, 'linewidth', 1);
@@ -208,10 +208,30 @@ if true
   if strcmp(CONTROL,'lago'), plot([L L*1.03+1], [H_LAGO_B H_LAGO_B], 'b-', 'linewidth', 3); end
   if strcmp(CONTROL,'caida'), plot([L L], [0 ytop], 'k:', 'linewidth', 1); end
   if xa < 0, plot([0 0], [0 ytop], 'k:', 'linewidth', 1); end
+  % ---- cotas de tirantes en los puntos importantes ----
+  source(fullfile(MOTORES, 'fun_dibujo.m'));
+  gris = [0.25 0.25 0.25];
+  rot_linea(L, yc, sprintf('yc = %.3f', yc), rojo);
+  if ~isinf(yn), rot_linea(xa + 0.01*(L - xa), yn, sprintf('yn = %.3f', yn), verde, 'left'); end
+  if isempty(xp)
+    cota_y(0.5*L, 0, ys(1), ifelse_str(isinf(yn), 'yc', 'y = yn'), azul);
+  else
+    if ~isnan(y_ini) && ~(~isnan(xr) && xr <= 0), cota_y(0, 0, y_ini, 'y(x=0)', azul, 'der'); end
+    cota_y(xp(end), 0, yp(end), sprintf('y(x=%.0f)', xp(end)), azul, 'izq');      % control
+    if xp(1) > 0 && isnan(xr)                                    % ahi la curva ya llego a yn
+      cota_y(xp(1), 0, yp(1), sprintf('llega a yn (x=%.1f)', xp(1)), gris, 'izq');
+    end
+    if ~isnan(xr)                                                % resalto: DOS tirantes en x = xr
+      cota_y(xr, 0, yn,       'y1', rojo, 'izq');
+      cota_y(xr, 0, yconj_n,  'y2', rojo, 'der');
+      rot_punto(xr, yconj_n, sprintf('resalto x = %.1f m ', xr), rojo, 'right');
+    end
+  end
+  if strcmp(CONTROL,'lago'), rot_linea(L*1.03+1, H_LAGO_B, sprintf('lago %.3f', H_LAGO_B), [0 0 1]); end
   xlabel('x (m)   [inicio del canal x = 0, control en x = L]');
   ylabel('tirante y (m)');
   title(sprintf('Q=%.2f  yc=%.3f (rojo)  yn=%.3f (verde)  %s', Q, yc, yn, curva));
-  xlim([xa L*1.03+1]); ylim([0 ytop]);
+  xlim([xa - 0.04*(L - xa) L*1.03+1]); ylim([0 ytop]);
   if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
 end
 

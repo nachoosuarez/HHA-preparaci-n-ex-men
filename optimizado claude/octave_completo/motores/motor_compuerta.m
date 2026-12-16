@@ -348,7 +348,8 @@ else
 end
 xini = min(xup(end), -0.1*xfin);                    % hasta donde llego la curva de aguas arriba
 if libre && hay_resalto, xdet = min(xfin, max(3*xr, 20)); else xdet = min(xfin, 100); end
-ytop  = 1.15*max([y1, yc, yn(~isinf(yn))]);
+ytop  = 1.25*max([y1, yc, yn(~isinf(yn)), yr2(~isnan(yr2))]);
+source(fullfile(MOTORES, 'fun_dibujo.m'));
 azul  = [0 0.30 0.75];  rojo = [0.85 0 0];  verde = [0 0.55 0];
 figure('name', ifelse_str(m == 0, 'Perfil FGV - canal rectangular', 'Perfil FGV - canal trapezoidal'));
 for panel = 1:2
@@ -361,9 +362,6 @@ for panel = 1:2
       kb = xsub >= xr & xsub <= xfin;
       plot([xr; xsub(kb); xfin], [yr2; ysub(kb); interp1(xsub,ysub,xfin)], '-', 'color', azul, 'linewidth', 2);
       plot([xr xr], [yr1 yr2], '-', 'color', rojo, 'linewidth', 3);
-      if panel == 2
-        text(xr, yr2 + 0.04*ytop, sprintf('resalto x=%.1f m (%.3f -> %.3f)', xr, yr1, yr2), 'color', rojo);
-      end
     else
       ks = xsup <= xfin; plot(xsup(ks), ysup(ks), '-', 'color', azul, 'linewidth', 2);
     end
@@ -373,9 +371,40 @@ for panel = 1:2
   plot([0 0], [a ytop], 'k-', 'linewidth', 4);                 % compuerta
   plot([x1p x2p], [yc yc], '--', 'color', rojo, 'linewidth', 1);
   if ~isinf(yn), plot([x1p x2p], [yn yn], '--', 'color', verde, 'linewidth', 1); end
+  % ---- cotas de tirantes ----
+  rot_linea(x2p, yc, sprintf('yc = %.3f ', yc), rojo);
+  if ~isinf(yn), rot_linea(x1p + 0.01*(x2p - x1p), yn, sprintf('yn = %.3f', yn), verde, 'left'); end
+  if panel == 1                                 % extremos del perfil
+    cota_y(xup(end), 0, yup(end), sprintf('y(x=%.0f)', xup(end)), azul, 'der');
+    yfin = NaN;
+    if libre && ~hay_resalto, yfin = interp1(xsup, ysup, min(xfin, max(xsup))); xf = min(xfin, max(xsup));
+    elseif ~isempty(xsub),     yfin = interp1(xsub, ysub, xfin);                  xf = xfin; end
+    if ~isnan(yfin), cota_y(xf, 0, yfin, sprintf('y(x=%.0f)', xf), azul, 'izq', 0.25); end
+    if ~isnan(x_llega_yn) && x_llega_yn > 0 && -x_llega_yn > x1p
+      cota_y(-x_llega_yn, 0, yn, sprintf('llega a yn (x=%.0f)', -x_llega_yn), [0.3 0.3 0.3], 'der');
+    end
+  end
+  % en la compuerta hay DOS tirantes: aguas arriba (izq) y aguas abajo (der)
+  dxg = 0.012*(x2p - x1p);                      % separa la cota de la compuerta
   if panel == 2
-    text(0, 0.6*a, sprintf('  a = %.3f', a));
-    text(0.9*x1p, y1 + 0.05*ytop, sprintf('y1 = %.3f', y1));
+  cota_y(-dxg, 0, y1, 'y1 arriba', azul, 'izq', 0.3);
+  if libre
+    cota_y(dxg, 0, a, 'y2 = a', rojo, 'der');
+  else
+    cota_y(dxg, 0, y2, 'y2 bajo comp.', rojo, 'der', 0.3);
+    if ~isempty(xsub), cota_y(2.5*dxg, 0, ysub(1), 'y3 colchon', azul, 'der', 0.75); end
+  end
+  if libre && hay_resalto && xr <= x2p          % resalto: DOS tirantes en x = xr
+    cota_y(xr, 0, yr1, 'y1', rojo, 'izq');
+    cota_y(xr, 0, yr2, 'y2', rojo, 'der');
+    rot_punto(xr, yr2, sprintf('resalto x = %.1f m ', xr), rojo, 'right');
+  end
+  end
+  if panel == 1 && libre && hay_resalto         % en el general solo se ubica el resalto
+    rot_punto(xr, yr2, sprintf('resalto x = %.1f', xr), rojo, 'left');
+  end
+  if panel == 2
+    text(0, ytop*0.97, sprintf('  a = %.3f', a), 'verticalalignment', 'top');
     xlabel('x (m)   [compuerta en x = 0, aguas abajo positivo]');
     title('Detalle: compuerta y resalto');
   else

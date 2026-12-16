@@ -511,9 +511,49 @@ if true
   end
   if ~isempty(H_LAGO_A), plot([-0.03*Ltot-1 0], zs(1) + H_LAGO_A*[1 1], 'b-', 'linewidth', 3); ytop = max(ytop, zs(1)+H_LAGO_A); end
   if ~isinf(hctrl), plot([Ltot 1.03*Ltot+1], ze(end) + hctrl*[1 1], 'b-', 'linewidth', 3); end
+  % ---------------- cotas de tirantes en los puntos importantes ----------------
+  source(fullfile(MOTORES, 'fun_dibujo.m'));  gris = [0.3 0.3 0.3];
+  dxj = 0.006*Ltot;                             % separa las dos cotas de una misma x
+  for k = 1:N                                   % yc / yn de cada tramo, rotulados
+    s = SG(k);  xm = s.x0 + 0.5*(s.x1 - s.x0);  zm = zs(k) - s.S0*(xm - s.x0);
+    rot_linea(s.x1 - 0.02*(s.x1 - s.x0), zm + s.yc - s.S0*(0.48*(s.x1 - s.x0)), sprintf('yc%d = %.3f', k, s.yc), rojo);
+    if ~isinf(s.yn), rot_linea(s.x0 + 0.10*(s.x1 - s.x0), zs(k) + s.yn - s.S0*0.10*(s.x1 - s.x0), sprintf('yn%d = %.3f', k, s.yn), verde, 'left'); end
+    rot_punto(xm, 0.02*ytop + min(zs(k), ze(k)), sprintf('tramo %d', k), [0 0 0]);
+  end
+  XY = zeros(0,3);                              % todos los puntos del perfil [x y tramo]
+  for p = 1:numel(W.pz), XY = [XY; W.pz{p} W.seg(p)*ones(rows(W.pz{p}),1)]; end
+  if ~isempty(XY)
+    [~, i0] = min(XY(:,1));  [~, i1] = max(XY(:,1));
+    zb0 = zs(XY(i0,3)) - SG(XY(i0,3)).S0*(XY(i0,1) - SG(XY(i0,3)).x0);
+    zb1 = zs(XY(i1,3)) - SG(XY(i1,3)).S0*(XY(i1,1) - SG(XY(i1,3)).x0);
+    if isempty(a_cmp), cota_y(XY(i0,1), zb0, XY(i0,2), sprintf('y(x=%.0f)', XY(i0,1)), azul, 'der', 0.3); end
+    cota_y(XY(i1,1), zb1, XY(i1,2), sprintf('y(x=%.0f)', XY(i1,1)), azul, 'izq', 0.15);
+  end
+  for j = 1:N-1                                 % en cada cambio: y de llegada (izq) y de salida (der)
+    xj = J(j).x;
+    if ~isnan(W.yu(j)), cota_y(xj - dxj, ze(j),   W.yu(j), sprintf('y llega %d', j),   azul, 'izq', 0.35); end
+    if ~isnan(W.yd(j)), cota_y(xj + dxj, zs(j+1), W.yd(j), sprintf('y sale %d', j+1), azul, 'der', 0.65); end
+  end
+  for r = 1:rows(W.jump)                        % resalto: dos tirantes en la misma x
+    k = W.jump(r,5);  xr_ = W.jump(r,1);  zb = zs(k) - SG(k).S0*(xr_ - SG(k).x0);
+    if xr_ > 0.85*Ltot, l2 = 'izq'; else l2 = 'der'; end   % pegado al final: los dos rotulos a la izquierda
+    cota_y(xr_, zb, W.jump(r,2), 'y1', rojo, 'izq', 0.75);
+    cota_y(xr_, zb, W.jump(r,3), 'y2', rojo, l2, 0.8);
+    rot_punto(xr_, zb + W.jump(r,3) + 0.04*ytop, sprintf('resalto x = %.1f ', xr_), rojo, 'right');
+  end
+  if ~isempty(a_cmp)                            % compuerta en x = 0: y1 arriba, y2 abajo
+    xg = 0;  ytop = max(ytop, zs(1) + y1_c);
+    plot([xg xg], zs(1) + [a_cmp 1.1*y1_c], 'k-', 'linewidth', 4);
+    plot([-0.03*Ltot-1 xg], zs(1) + y1_c*[1 1], '-', 'color', azul, 'linewidth', 2);
+    cota_y(xg - dxj, zs(1), y1_c, 'y1 arriba comp.', azul, 'der', 0.6);
+    cota_y(xg + dxj, zs(1), y2_c, ifelse_str(libre_c, 'y2 = a', 'y2 bajo comp.'), rojo, 'der', 0.3);
+    rot_punto(xg, zs(1) + 1.1*y1_c, sprintf('compuerta a = %.3f', a_cmp), [0 0 0], 'left');
+  end
+  if ~isempty(H_LAGO_A), rot_linea(-0.03*Ltot-1, zs(1) + H_LAGO_A, sprintf('lago %.3f', zs(1) + H_LAGO_A), [0 0 1], 'left'); end
+  if ~isinf(hctrl) && hctrl > 0, rot_linea(1.03*Ltot+1, ze(end) + hctrl, sprintf('lago B %.3f', hctrl), [0 0 1]); end
   xlabel('x (m)');  ylabel('cota (m)   fondo negro, superficie azul');
   title(sprintf('Q=%.3f   yc (rojo)  yn (verde)  resalto (rojo grueso)', Q));
-  xlim([-0.03*Ltot-1 1.03*Ltot+1]);  ylim([0 1.15*ytop]);
+  xlim([-0.03*Ltot-1 1.03*Ltot+1]);  ylim([0 1.25*ytop]);
   if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
 end
 

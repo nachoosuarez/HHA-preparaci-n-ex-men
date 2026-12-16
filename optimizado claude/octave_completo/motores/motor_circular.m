@@ -242,7 +242,29 @@ plot([0 L], [yc yc], '--', 'color', rojo);
 if ~isnan(yn1), plot([0 L], [yn1 yn1], '--', 'color', verde); end
 if ~isnan(yn2), plot([0 L], [yn2 yn2], ':', 'color', verde, 'linewidth', 1.5); end
 if ~isnan(x_carga), plot(x_carga, d, 'o', 'color', rojo, 'markersize', 8, 'linewidth', 2); end
-xlim([0 L]);  ylim([0 1.1*d]);
+% ---- cotas de tirantes en los puntos importantes ----
+source(fullfile(MOTORES, 'fun_dibujo.m'));
+rot_linea(L, yc, sprintf('yc = %.3f', yc), rojo);
+if ~isnan(yn1), rot_linea(0.01*L, yn1, sprintf('yn = %.3f', yn1), verde, 'left'); end
+rot_linea(0.5*L, d, sprintf('clave d = %.2f', d), [0 0 0], 'center');
+x0p = xp(1);  x1p = xp(end);
+lab0 = sprintf('y(x=%.0f)', x0p);  lab1 = sprintf('y(x=%.0f)', x1p);
+if ~isnan(x_llega_yn)                          % la punta final de la integracion es donde llega a yn
+  if x1 < x0, lab0 = sprintf('llega a yn (x=%.0f)', x0p); else lab1 = sprintf('llega a yn (x=%.0f)', x1p); end
+end
+ld0 = 'der';  ld1 = 'izq';
+if ~isnan(x_llega_yn)                          % el resto del colector queda en uniforme: se dibuja y se acota
+  if x1 < x0 && x0p > 0
+    plot([0 x0p], [yn yn], '-', 'color', azul, 'linewidth', 2);  cota_y(0, 0, yn, 'y(x=0) = yn', azul, 'der');  ld0 = 'izq';
+  elseif x1 > x0 && x1p < L
+    plot([x1p L], [yn yn], '-', 'color', azul, 'linewidth', 2);  cota_y(L, 0, yn, 'y(x=L) = yn', azul, 'izq');  ld1 = 'der';
+  end
+end
+cota_y(x0p, 0, yp(1),   lab0, azul, ld0);
+cota_y(x1p, 0, yp(end), lab1, azul, ld1);
+if ~isnan(x_carga), rot_punto(x_carga, d, sprintf('entra en carga x = %.1f', x_carga), rojo); end
+if ~isnan(x_yc),    rot_punto(x_yc, yc, sprintf('llega a yc x = %.1f', x_yc), rojo); end
+xlim([-0.04*L 1.04*L]);  ylim([0 1.15*d]);
 xlabel('x (m)   [entrada x = 0, salida x = L]');  ylabel('tirante y (m)');
 title(sprintf('Curva %s   yc=%.3f (rojo)  yn=%.3f (verde)  d=%.2f', curva, yc, yn1, d));
 

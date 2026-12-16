@@ -335,6 +335,11 @@ if hay_resalto
   text(xr, zf(xr) + yr2, sprintf('y2 = %.3f m (cota %.3f)  ', yr2, zf(xr)+yr2), 'color', rojo, ...
        'horizontalalignment', 'right', 'verticalalignment', 'bottom');
 end
+source(fullfile(MOTORES, 'fun_dibujo.m'));
+rot_linea(-dx, zf(0) + hLA, sprintf('lago A: %.3f', zf(0) + hLA), verde, 'left');
+if ~isinf(hLB) && hLB > 0, rot_linea(L + dx, zf(L) + hLB, sprintf('lago B: %.3f', zf(L) + hLB), verde, 'right'); end
+cota_y(0, zf(0), y0, 'y0', azul, 'der');        % tirante desde el fondo en cada extremo
+cota_y(L, zf(L), yL, 'yL', azul, 'izq');
 xlim([-dx L+dx]);
 title(sprintf('Q = %.3f m3/s   (cotas: fondo, superficie azul, energia gris, lagos verde)', Q));
 ylabel('cota (m)');
@@ -346,18 +351,18 @@ if hay_resalto
   plot([xr xr], [yr1 yr2], '-', 'color', rojo, 'linewidth', 3);
   plot(xr, yr1, 'v', 'color', rojo, 'markerfacecolor', rojo);
   plot(xr, yr2, '^', 'color', rojo, 'markerfacecolor', rojo);
-  text(xr, yr1, sprintf('resalto x = %.1f m  ', xr), 'color', rojo, ...
-       'horizontalalignment', 'right', 'verticalalignment', 'bottom');
-  text(xr, yr1, sprintf('y1 = %.3f  ', yr1), 'color', rojo, ...
-       'horizontalalignment', 'right', 'verticalalignment', 'top');
-  text(xr, yr2, sprintf('y2 = %.3f  ', yr2), 'color', rojo, ...
-       'horizontalalignment', 'right', 'verticalalignment', 'bottom');
+  cota_y(xr, 0, yr1, 'y1', rojo, 'izq');       % dos tirantes en la misma x
+  cota_y(xr, 0, yr2, 'y2', rojo, 'der');
+  rot_punto(xr, yr2, sprintf('resalto x = %.1f m ', xr), rojo, 'right');
 end
 if ~isempty(TAU_MAX) && ~isempty(Tr)
   for i = 1:rows(Tr), plot(Tr(i,:), [0.02 0.02]*max(yp), '-', 'color', [0.9 0.5 0], 'linewidth', 6); end
 end
-text(0, y0, sprintf('  y0 = %.3f', y0));  text(L, yL, sprintf('yL = %.3f  ', yL), 'horizontalalignment', 'right');
-xlim([0 L]);  ylim([0 1.2*max([yp; yc; yn(~isinf(yn))])]);
+cota_y(0, 0, y0, 'y(x=0)', azul, 'der');
+cota_y(L, 0, yL, sprintf('y(x=%.0f)', L), azul, 'izq');
+rot_linea(L, yc, sprintf('yc = %.3f ', yc), rojo);
+if ~isinf(yn), rot_linea(0.65*L, yn, sprintf('yn = %.3f', yn), verde, 'center'); end
+xlim([-0.03*L 1.03*L]);  ylim([0 1.3*max([yp; yc; yn(~isinf(yn))])]);
 xlabel('x (m)   [entrada en x = 0]');  ylabel('tirante y (m)');
 title(sprintf('yc = %.3f (rojo)   yn = %.3f (verde)   curva %s', yc, yn, curva));
 if ~isempty(GUARDAR_PNG), print(GUARDAR_PNG, '-dpng', '-r110'); end
