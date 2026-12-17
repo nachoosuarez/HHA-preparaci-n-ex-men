@@ -195,6 +195,9 @@ function [Q, Qmax] = resolver_Q(hLA, SG, J, g, hctrl)
   Q = fzero(f, [qlo qhi], optimset('TolX',1e-7));
 end
 
+function x = nan_a_L(x, L)
+  if isnan(x), x = L; end
+end
 function [xj, Qh] = x_del_resalto(h, Qd, SG0, J0, g, hLA)
   % x del primer resalto para un H_LAGO_B = h (con Q dato, o resolviendo Q)
   Qh = Qd;  xj = NaN;
@@ -266,15 +269,18 @@ hLB_xr = NaN;  Q_xr = NaN;  xj_xr = NaN;
 if exist('X_RESALTO','var') && ~isempty(X_RESALTO)
   if Q_incog, Qd = []; else Qd = Q; end
   ycs = [SG.yc];  yns = [SG.yn];  yns = yns(~isinf(yns));
-  hs  = linspace(1.01*SG(end).yc, 3*max([ycs yns]), 16);
+  hs  = linspace(1.01*SG(end).yc, 3*max([ycs yns]), 40);
   xr_h = NaN(size(hs));
   global PERFIL_RAPIDO
   PERFIL_RAPIDO = true;                         % barrido con perfiles de 1 pasada (~10x mas rapido)
-  for i = 1:numel(hs), xr_h(i) = x_del_resalto(hs(i), Qd, SG0, J0, g, H_LAGO_A); end
+  % sin resalto en el canal (lago bajo) = resalto fuera, aguas abajo: x = Ltot.
+  % Asi el barrido cruza X_RESALTO cuando el resalto ENTRA por la salida y sube.
+  xr_f = @(h) nan_a_L(x_del_resalto(h, Qd, SG0, J0, g, H_LAGO_A), Ltot);
+  for i = 1:numel(hs), xr_h(i) = xr_f(hs(i)); end
   dd = xr_h - X_RESALTO;
   i  = find(~isnan(dd(1:end-1)) & ~isnan(dd(2:end)) & sign(dd(1:end-1)) ~= sign(dd(2:end)), 1);
   if ~isempty(i)
-    hLB_xr = fzero(@(h) x_del_resalto(h,Qd,SG0,J0,g,H_LAGO_A) - X_RESALTO, hs([i i+1]), optimset('TolX',1e-4));
+    hLB_xr = fzero(@(h) xr_f(h) - X_RESALTO, hs([i i+1]), optimset('TolX',1e-4));
   end
   PERFIL_RAPIDO = false;
   if ~isnan(hLB_xr)                             % control con la precision normal
