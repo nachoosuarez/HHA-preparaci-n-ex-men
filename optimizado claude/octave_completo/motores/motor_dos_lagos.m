@@ -309,6 +309,35 @@ else
   printf('    -> %.3f = %.4f + %.4f   =>  Q = %.4f m3/s\n', hLA, y0, Q^2/(2*g*A0^2), Q);
   printf(' 4) VERIFICO: yn = %.4f m vs yc = %.4f m -> canal %s.\n', yn, yc, tipo);
 end
+if ~isempty(TAU_MAX)
+  % ---------------- erosion: tension rasante ----------------
+  ytau = fzero(@(y) tau(y,Q,b,m,n,g) - TAU_MAX, [1e-4, 50]);
+  [~,~,P0,R0] = geo(y0,b,m);  [~,~,PL,RL] = geo(yL,b,m);
+  printf(' 5) EROSION - TENSION RASANTE media de fondo (en FGV con Sf, no S0):\n');
+  printf('    tau = gamma * Rh * Sf,   Rh = A/P,   Sf = (n Q / (A Rh^(2/3)))^2 (Manning)\n');
+  printf('    Erosiona donde tau > TAU_MAX = %.2f Pa.\n', TAU_MAX);
+  printf('    x=0: y=%.4f  Rh=%.4f  Sf=%.5f  -> tau = 9810*%.4f*%.5f = %.2f Pa\n', ...
+         y0, R0, Sfric(y0,Q,b,m,n), R0, Sfric(y0,Q,b,m,n), tau(y0,Q,b,m,n,g));
+  printf('    x=L: y=%.4f  Rh=%.4f  Sf=%.5f  -> tau = 9810*%.4f*%.5f = %.2f Pa\n', ...
+         yL, RL, Sfric(yL,Q,b,m,n), RL, Sfric(yL,Q,b,m,n), tau(yL,Q,b,m,n,g));
+  printf('    tau crece cuando y BAJA (menos A -> mas v -> Sf ~ v^2 sube mas de lo\n');
+  printf('    que baja Rh). Tirante limite: tau(y*) = TAU_MAX  ->  y* = %.4f m.\n', ytau);
+  printf('    Erosiona donde y < y* = %.4f m.\n', ytau);
+  if ~isinf(yn)
+    printf('    Referencia uniforme: tau(yn) = gamma Rh(yn) S0 = %.2f Pa', tau(yn,Q,b,m,n,g));
+    if tau(yn,Q,b,m,n,g) > TAU_MAX, printf(' > TAU_MAX: si el canal fuera largo, erosionaria al llegar a yn.\n');
+    else printf(' <= TAU_MAX: en uniforme no erosiona.\n'); end
+  end
+  if isempty(Tr)
+    printf('    y >= y* en todo el canal -> NO erosiona.\n');
+  else
+    for i = 1:rows(Tr)
+      printf('    Curva %s: y < y* entre x = %.1f y x = %.1f m -> ese tramo (%.1f m) erosiona\n', ...
+             curva, Tr(i,1), Tr(i,2), Tr(i,2)-Tr(i,1));
+    end
+    printf('    (se ubica con el perfil integrado: donde y(x) cruza y*).\n');
+  end
+end
 printf('===============================================================\n\n');
 
 
