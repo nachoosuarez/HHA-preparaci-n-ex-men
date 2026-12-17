@@ -75,7 +75,7 @@ function SEC = cargar_secciones()
     txt = strrep(txt, char(13), '');
     L = strsplit(txt, char(10), 'CollapseDelimiters', false);
     partir_negritas = (k == 2);          % el RESUMEN tiene secciones largas
-    prio = (k == 1) * 3;                 % PREGUNTAS pesa un poco mas
+    prio = (k == 1) * 8;                 % PREGUNTAS pesa un poco mas
     h = {'', '', ''};                    % niveles #, ##, ###
     encode = false;
     ini = 0; tit = ''; tema = ''; tema0 = '';
