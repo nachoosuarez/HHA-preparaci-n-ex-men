@@ -230,7 +230,14 @@ function listar_otros(SEC, ULT, actual)
   for j = otros(1:min(7, numel(otros)))
     S = SEC(ULT(j));
     if strncmp(S.archivo, 'PREG', 4), f = 'PREG'; else, f = 'RESU'; end
-    printf('  %2d. [%s] %s\n', j, f, recortar(limpiar(S.titulo), 80));
+    t = limpiar(S.titulo);
+    k = strfind(t, '  >  ');
+    if ~isempty(k)
+      % "B5. Metodo NRCS ... > Concepto." -> recorta el padre, no el bloque
+      padre = regexp(t(1:k(1)-1), '^\S+', 'match', 'once');   % "B5."
+      t = [padre ' > ' t(k(1)+5:end)];
+    end
+    printf('  %2d. [%s] %s\n', j, f, recortar(t, 80));
   end
   printf('\n');
 end
