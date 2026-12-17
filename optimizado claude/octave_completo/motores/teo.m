@@ -6,12 +6,13 @@ function teo(varargin)
 %   teo 3                     -> muestra el resultado 3 de la ultima busqueda
 %   teo                       -> lista todos los temas disponibles
 %
-% Fuentes (se leen en vivo, tienen que estar en la misma carpeta que teo.m):
+% Fuentes (se leen en vivo de HHA CLAUDE\RESUMEN EXAMEN\Teorico, o de esta
+% misma carpeta si copiaste los .md al lado):
 %   PREGUNTAS_TEORICAS.md  (respuestas cortas de examen, tienen prioridad)
 %   RESUMEN_TEORICO.md     (resumen largo, partido en "Concepto", "Cuando se usa",
 %                           "Trampa ...", etc.)
 %
-% Para usarlo desde cualquier carpeta:  addpath('<ruta a esta carpeta>')
+% Parado en octave_completo, antes de usarlo:  addpath motores
 
   persistent SEC ULT
   if isempty(SEC)
@@ -60,8 +61,25 @@ function teo(varargin)
 end
 
 % =====================================================================
+function base = carpeta_teorico()
+  % Donde estan los .md del teorico. Se prueba en este orden:
+  %   1) la misma carpeta que teo.m (por si copiaste los .md al lado)
+  %   2) la carpeta del repo:  HHA CLAUDE\RESUMEN EXAMEN\Teorico
+  %      (teo.m vive en HHA CLAUDE\optimizado claude\octave_completo\motores)
+  aqui = fileparts(mfilename('fullpath'));
+  cand = {aqui, fullfile(aqui, '..', '..', '..', 'RESUMEN EXAMEN', 'Teorico')};
+  for k = 1:numel(cand)
+    if exist(fullfile(cand{k}, 'PREGUNTAS_TEORICAS.md'), 'file')
+      base = cand{k};
+      return;
+    end
+  end
+  error(['teo: no encuentro PREGUNTAS_TEORICAS.md ni en %s ni en %s.\n' ...
+         'Copia los .md del teorico al lado de teo.m.'], cand{:});
+end
+
 function SEC = cargar_secciones()
-  base = fileparts(mfilename('fullpath'));
+  base = carpeta_teorico();
   arch = {'PREGUNTAS_TEORICAS.md', 'RESUMEN_TEORICO.md'};
   SEC = struct('archivo', {}, 'linea', {}, 'titulo', {}, 'cuerpo', {}, ...
                'ntitulo', {}, 'ncuerpo', {}, 'prioridad', {}, 'tema', {});
